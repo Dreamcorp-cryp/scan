@@ -10,7 +10,7 @@ body{margin:0;background:#fff;color:#111;font:16px/1.5 "Noto Sans KR",sans-serif
 .w{max-width:640px;margin:0 auto;padding:16px max(4vw,14px) 40px}
 header{display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #111;padding-bottom:10px}
 h1{font-size:28px;margin:0;line-height:1.1}.sub{color:#6b6b68;font-size:13px;margin:4px 0 0}
-#cnt{font-size:14px;color:#6b6b68;text-align:right}#cnt b{display:block;font-size:30px;color:#111;line-height:1}
+#cnt{font-size:14px;color:#6b6b68;text-align:right}#lang{display:block;margin:0 0 6px auto;min-height:36px;padding:0 12px;border:1.5px solid #111;background:#ffe600;color:#111;font-weight:700;font-size:15px}#cnt b{display:block;font-size:30px;color:#111;line-height:1}
 button,input{font:inherit;font-size:16px;border-radius:4px}
 .big{width:100%;min-height:64px;border:0;background:#1d7a3a;color:#fff;font-size:20px;font-weight:700;margin-top:14px;cursor:pointer}
 .alt{display:flex;gap:8px;margin-top:10px}.alt>*{flex:1}
@@ -33,17 +33,17 @@ h2{font-size:17px;margin:22px 0 6px}
 .setup{margin-top:20px;padding:16px;background:#fff3b0;border-radius:6px}
 </style></head><body>
 <div class="w">
-<header><div><h1>출고 스캔</h1><p class="sub">드림산업 · 이 링크는 외부에 공유하지 마세요</p></div><div id="cnt">이번에 찍은 송장<b id="n">0</b></div></header>
+<header><div><h1 data-i="title">출고 스캔</h1><p class="sub" data-i="sub">드림산업 · 이 링크는 외부에 공유하지 마세요</p></div><div id="cnt"><button id="lang" type="button">English</button><span data-i="cnt">이번에 찍은 송장</span><b id="n">0</b></div></header>
 
-<div id="nokey" class="setup" hidden><b>관리자 링크로 열어 주세요.</b><br>드림산업이 받은 "휴대폰 스캔 링크"(주소 끝에 #k=… 가 붙은 링크)로 한 번 열면, 이 휴대폰이 기억합니다.</div>
+<div id="nokey" class="setup" hidden data-i="nokey" data-html="1"></div>
 
 <div id="app">
-<button class="big" id="live">카메라 연속 스캔 시작</button>
-<div id="lv" hidden><video id="vid" playsinline muted autoplay></video><div class="guide"></div><div class="bar"><span>노란 칸에 송장 바코드를 맞추세요</span><button id="stop">끝내기</button></div></div>
-<div class="alt"><label class="ghost">사진 한 장으로 찍기<input type="file" id="cam" accept="image/*" capture="environment"></label></div>
-<input id="man" inputmode="numeric" autocomplete="off" placeholder="송장번호 직접 입력 후 Enter">
-<div id="fb">카메라를 켜고 송장 바코드를 노란 칸에 갖다 대면, 출고완료로 바뀝니다.</div>
-<h2>방금 찍은 송장</h2><ul class="log" id="log"><li class="note">아직 없습니다.</li></ul>
+<button class="big" id="live" data-i="live">카메라 연속 스캔 시작</button>
+<div id="lv" hidden><video id="vid" playsinline muted autoplay></video><div class="guide"></div><div class="bar"><span data-i="bar">노란 칸에 송장 바코드를 맞추세요</span><button id="stop" data-i="stop">끝내기</button></div></div>
+<div class="alt"><label class="ghost"><span data-i="photo">사진 한 장으로 찍기</span><input type="file" id="cam" accept="image/*" capture="environment"></label></div>
+<input id="man" inputmode="numeric" autocomplete="off" placeholder="송장번호 직접 입력 후 Enter" data-ip="man">
+<div id="fb" data-i="fb0">카메라를 켜고 송장 바코드를 노란 칸에 갖다 대면, 출고완료로 바뀝니다.</div>
+<h2 data-i="recent">방금 찍은 송장</h2><ul class="log" id="log"></ul>
 </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
@@ -52,23 +52,37 @@ h2{font-size:17px;margin:22px 0 6px}
 var API='https://script.google.com/macros/s/AKfycbwnFu2tkRlCeb4ANguPvokO5lQONGUK-tDorM5LaiMRfQBRtM3WfzPJVCN7WxmVOTzrPQ/exec';
 function $(s){return document.querySelector(s)}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var T={ko:{title:'출고 스캔',sub:'드림산업 · 이 링크는 외부에 공유하지 마세요',cnt:'이번에 찍은 송장',live:'카메라 연속 스캔 시작',bar:'노란 칸에 송장 바코드를 맞추세요',stop:'끝내기',photo:'사진 한 장으로 찍기',man:'송장번호 직접 입력 후 Enter',fb0:'카메라를 켜고 송장 바코드를 노란 칸에 갖다 대면, 출고완료로 바뀝니다.',recent:'방금 찍은 송장',none:'아직 없습니다.',undo:'취소',undone:'취소됨',
+ nokey:'<b>관리자 링크로 열어 주세요.</b><br>드림산업이 받은 "휴대폰 스캔 링크"(주소 끝에 #k=… 가 붙은 링크)로 한 번 열면, 이 휴대폰이 기억합니다.',
+ ok:'✔ 출고완료',dupS:'⚠ 중복 · 이미 출고완료',dupL:'⚠ 중복 · 이미 찍은 송장',dupL2:'{d} 은(는) 방금 출고완료 처리했습니다.',nf2:'등록된 송장이 아닙니다. 송장 파일을 먼저 올렸는지 확인해 주세요.',err:'처리하지 못했습니다.',net:'인터넷 연결을 확인해 주세요.',net2:'{d} 다시 찍어 주세요.',proc:'처리 중… ',reading:'바코드 읽는 중…',noread:'바코드를 읽지 못했습니다.',noread2:'송장 바코드만 크게 나오게 다시 찍거나 번호를 직접 입력해 주세요.',
+ nocam:'이 브라우저에서는 카메라를 켤 수 없습니다.',nocam2:'크롬이나 사파리로 열어 주세요.',camfail:'카메라를 켜지 못했습니다.',perm:'카메라 권한을 허용해 주세요. 카카오톡 안에서 열었다면 오른쪽 아래 메뉴에서 "다른 브라우저로 열기"를 눌러 크롬으로 열어 주세요.',busycam:'다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요.',liveon:'송장을 한 장씩 노란 칸에 갖다 대세요. 인식되면 "삑" 소리와 함께 초록색으로 바뀝니다.'},
+en:{title:'Shipping Scan',sub:'Dream Industry · Do not share this link',cnt:'Scanned now',live:'Start camera scan',bar:'Put the barcode in the yellow box',stop:'Stop',photo:'Take one photo',man:'Type tracking no. + Enter',fb0:'Start the camera and hold the label barcode in the yellow box. It will be marked as shipped.',recent:'Recently scanned',none:'Nothing yet.',undo:'Undo',undone:'Undone',
+ nokey:'<b>Please open the admin link.</b><br>Open the "phone scan link" (ending with #k=…) once. This phone will remember it.',
+ ok:'✔ Shipped',dupS:'⚠ Duplicate · already shipped',dupL:'⚠ Duplicate · already scanned',dupL2:'{d} was already scanned and shipped.',nf2:'This tracking number is not registered. Ask the office to upload the label file.',err:'Could not process.',net:'Check the internet connection.',net2:'Please scan {d} again.',proc:'Processing… ',reading:'Reading barcode…',noread:'Could not read the barcode.',noread2:'Take the photo closer to the barcode, or type the number.',
+ nocam:'The camera cannot be used in this browser.',nocam2:'Please open in Chrome or Safari.',camfail:'Could not start the camera.',perm:'Please allow camera permission. If you opened it in KakaoTalk, tap the menu (bottom right) → "Open in other browser" → Chrome.',busycam:'Check that no other app is using the camera.',liveon:'Hold each label in the yellow box. A beep and green flash mean it is done.'}};
+var L='ko';try{L=localStorage.getItem('lang')||((navigator.language||'').indexOf('ko')===0?'ko':'en')}catch(e){}
+function t(k,d){var s=(T[L]&&T[L][k])||T.ko[k]||k;return d!=null?s.replace('{d}',d):s}
+function applyLang(){document.documentElement.lang=L;document.querySelectorAll('[data-i]').forEach(function(el){if(el.dataset.html)el.innerHTML=t(el.dataset.i);else el.textContent=t(el.dataset.i)});document.querySelectorAll('[data-ip]').forEach(function(el){el.placeholder=t(el.dataset.ip)});$('#lang').textContent=L==='ko'?'English':'한국어';document.title=t('title')+' · '+(L==='ko'?'드림산업':'Dream Industry');if(window._logReady)drawLog()}
+$('#lang').addEventListener('click',function(){L=L==='ko'?'en':'ko';try{localStorage.setItem('lang',L)}catch(e){}applyLang()});
+applyLang();
 // 관리자 코드: 주소의 #k=... 에서 읽고 이 휴대폰에 기억 (서버로 전송되지 않음)
 var K='';try{var m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){K=m[1];localStorage.setItem('ck',K);history.replaceState(null,'',location.pathname)}else K=localStorage.getItem('ck')||''}catch(e){}
 if(!K){$('#nokey').hidden=false;$('#app').hidden=true;return}
-var log=[],n=0,queue=[],busy=false;
+var log=[],n=0,queue=[],busy=false;window._logReady=1;
 function call(api,inv){return fetch(API+'?api='+api+'&k='+encodeURIComponent(K)+'&inv='+encodeURIComponent(inv)).then(function(r){return r.json()})}
 function beep(ok){try{if(navigator.vibrate)navigator.vibrate(ok?120:[200,100,200]);actx=actx||new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=ok?1500:330;g.gain.value=.6;if(actx.state==='suspended')actx.resume();o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.15:.5))}catch(e){}}
 var actx=null;
-function drawLog(){$('#log').innerHTML=log.length?log.slice(0,60).map(function(x,i){return '<li><span class="t">'+esc(x.time.slice(11))+'</span><span class="who"><b>'+esc(x.recv)+'</b> · '+esc(x.client)+'<span>'+esc(x.inv)+' · '+esc(x.name)+'</span></span>'+(x.undone?'<span class="note">취소됨</span>':'<button data-un="'+i+'">취소</button>')+'</li>'}).join(''):'<li class="note">아직 없습니다.</li>'}
+function drawLog(){$('#log').innerHTML=log.length?log.slice(0,60).map(function(x,i){return '<li><span class="t">'+esc(x.time.slice(11))+'</span><span class="who"><b>'+esc(x.recv)+'</b> · '+esc(x.client)+'<span>'+esc(x.inv)+' · '+esc(x.name)+'</span></span>'+(x.undone?'<span class="note">'+t('undone')+'</span>':'<button data-un="'+i+'">'+t('undo')+'</button>')+'</li>'}).join(''):'<li class="note">'+t('none')+'</li>'}
 $('#log').addEventListener('click',function(e){var i=e.target.dataset.un;if(i==null)return;var x=log[+i];e.target.disabled=true;call('unship',x.inv).then(function(){x.undone=true;n--;$('#n').textContent=n;drawLog()},function(){e.target.disabled=false})});
 function next(){if(busy||!queue.length)return;busy=true;var inv=queue.shift(),fb=$('#fb');
  call('ship',inv).then(function(r){busy=false;
-  if(r.status==='ok'){fb.className='ok';fb.innerHTML='<b>✔ 출고완료</b> '+esc(r.recv)+' · '+esc(r.client)+'<br><span class="note">'+esc(r.name)+'</span>';log.unshift(r);n++;$('#n').textContent=n;drawLog();beep(true)}
-  else if(r.status==='dup'){fb.className='bad';fb.innerHTML='<b>⚠ 중복 · 이미 출고완료</b> '+esc(r.recv)+' · '+esc(r.client)+' ('+esc(r.time)+')';beep(false)}
-  else if(r.status==='notfound'){fb.className='bad';fb.innerHTML='<b>❌ '+esc(r.inv)+'</b><br>등록된 송장이 아닙니다. 송장 파일을 먼저 올렸는지 확인해 주세요.';beep(false)}
-  else{fb.className='bad';fb.innerHTML='<b>처리하지 못했습니다.</b> '+esc(r.message||'');beep(false)}
-  next()},function(){busy=false;fb.className='bad';fb.innerHTML='<b>인터넷 연결을 확인해 주세요.</b> '+esc(inv)+' 다시 찍어 주세요.';beep(false);next()})}
-function add(inv){queue.push(inv);var fb=$('#fb');fb.className='';fb.textContent='처리 중… '+inv;next()}
+  if(r.status==='ok'){fb.className='ok';fb.innerHTML='<b>'+t('ok')+'</b> '+esc(r.recv)+' · '+esc(r.client)+'<br><span class="note">'+esc(r.name)+'</span>';log.unshift(r);n++;$('#n').textContent=n;drawLog();beep(true)}
+  else if(r.status==='dup'){fb.className='bad';fb.innerHTML='<b>'+t('dupS')+'</b> '+esc(r.recv)+' · '+esc(r.client)+' ('+esc(r.time)+')';beep(false)}
+  else if(r.status==='notfound'){fb.className='bad';fb.innerHTML='<b>❌ '+esc(r.inv)+'</b><br>'+t('nf2');beep(false)}
+  else{fb.className='bad';fb.innerHTML='<b>'+t('err')+'</b> '+esc(r.message||'');beep(false)}
+  next()},function(){busy=false;fb.className='bad';fb.innerHTML='<b>'+t('net')+'</b> '+t('net2',esc(inv));beep(false);next()})}
+drawLog();
+function add(inv){queue.push(inv);var fb=$('#fb');fb.className='';fb.textContent=t('proc')+inv;next()}
 $('#man').addEventListener('keydown',function(e){if(e.key!=='Enter')return;e.preventDefault();var v=this.value.replace(/\D/g,'');this.value='';if(v)add(v)});
 // 바코드 읽기
 function digitsOf(list){var c=list.map(function(t){return String(t).replace(/\D/g,'')}).filter(function(t){return t.length>=10&&t.length<=14});c.sort(function(a,b){return Math.abs(a.length-12)-Math.abs(b.length-12)});return c[0]||''}
@@ -81,7 +95,7 @@ var CR=[[.2,.8,.32,.68],[.08,.92,.3,.7],[.3,.7,.38,.62],[0,1,.22,.78],[.15,.85,.
 function liveZx(v){var w=v.videoWidth,h=v.videoHeight;if(!w)return'';var base=canvasOf(v,w,h,false,1280);for(var k=0;k<3;k++){var r=CR[cri++%CR.length];var d=digitsOf([zx(crop(base,r[0],r[1],r[2],r[3]))]);if(d)return d}
  if(cri%4===0){var rb=canvasOf(v,w,h,true,1280);var d2=digitsOf([zx(crop(rb,.1,.9,.25,.75))]);if(d2)return d2}return''}
 function got(d){var now=Date.now();if(d===lastCode&&now-lastAt<2500){lastAt=now;return}lastCode=d;lastAt=now;
- if(seen[d]){var fb=$('#fb');fb.className='bad';fb.innerHTML='<b>⚠ 중복 · 이미 찍은 송장</b><br>'+esc(d)+' 은(는) 방금 출고완료 처리했습니다.';var lv=$('#lv');lv.className='dup';setTimeout(function(){lv.className=''},600);beep(false);return}
+ if(seen[d]){var fb=$('#fb');fb.className='bad';fb.innerHTML='<b>'+t('dupL')+'</b><br>'+t('dupL2',esc(d));var lv=$('#lv');lv.className='dup';setTimeout(function(){lv.className=''},600);beep(false);return}
  seen[d]=1;var lv2=$('#lv');lv2.className='hit';setTimeout(function(){lv2.className=''},450);add(d)}
 function tick(){if(!stream||busyF)return;var v=$('#vid');if(v.readyState<2)return;busyF=true;
  var fin=function(d){busyF=false;if(d)got(d)};
@@ -90,18 +104,18 @@ function tick(){if(!stream||busyF)return;var v=$('#vid');if(v.readyState<2)retur
 function stopLive(){if(timer)clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;$('#lv').hidden=true;$('#live').hidden=false}
 $('#live').addEventListener('click',function(){var fb=$('#fb');
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fb.className='bad';fb.innerHTML='<b>이 브라우저에서는 카메라를 켤 수 없습니다.</b> 크롬이나 사파리로 열어 주세요.';return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fb.className='bad';fb.innerHTML='<b>'+t('nocam')+'</b> '+t('nocam2');return}
  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(s){stream=s;var v=$('#vid');v.srcObject=s;v.play();$('#lv').hidden=false;$('#live').hidden=true;seen={};
   det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['code_128','code_39','itf','codabar','ean_13']})}catch(e){det=null}
   try{document.activeElement&&document.activeElement.blur()}catch(e){}
-  timer=setInterval(tick,200);fb.className='';fb.textContent='송장을 한 장씩 노란 칸에 갖다 대세요. 인식되면 "삑" 소리와 함께 초록색으로 바뀝니다.'})
- .catch(function(err){fb.className='bad';fb.innerHTML='<b>카메라를 켜지 못했습니다.</b> '+(err&&err.name==='NotAllowedError'?'카메라 권한을 허용해 주세요. 카카오톡 안에서 열었다면 오른쪽 아래 메뉴에서 "다른 브라우저로 열기"를 눌러 크롬으로 열어 주세요.':'다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요.')})});
+  timer=setInterval(tick,200);fb.className='';fb.textContent=t('liveon')})
+ .catch(function(err){fb.className='bad';fb.innerHTML='<b>'+t('camfail')+'</b> '+(err&&err.name==='NotAllowedError'?t('perm'):t('busycam'))})});
 $('#stop').addEventListener('click',stopLive);
 document.addEventListener('visibilitychange',function(){if(document.hidden)stopLive()});
 // 사진 한 장
-$('#cam').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(!f)return;var fb=$('#fb');fb.className='';fb.textContent='바코드 읽는 중…';
+$('#cam').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(!f)return;var fb=$('#fb');fb.className='';fb.textContent=t('reading');
  var url=URL.createObjectURL(f),img=new Image();img.onload=function(){setTimeout(function(){
-  var done=function(d){URL.revokeObjectURL(url);if(d)add(d);else{fb.className='bad';fb.innerHTML='<b>바코드를 읽지 못했습니다.</b><br>송장 바코드만 크게 나오게 다시 찍거나 번호를 직접 입력해 주세요.';beep(false)}};
+  var done=function(d){URL.revokeObjectURL(url);if(d)add(d);else{fb.className='bad';fb.innerHTML='<b>'+t('noread')+'</b><br>'+t('noread2');beep(false)}};
   var all=function(){var X=[[0,1],[.08,.92],[.2,.8],[0,.6],[.4,1],[.25,.75]],Y=[[0,1],[0,.4],[.3,.7],[.6,1]];for(var r=0;r<2;r++){var b=canvasOf(img,img.naturalWidth,img.naturalHeight,r===1,1600);for(var i=0;i<X.length;i++)for(var j=0;j<Y.length;j++){var d=digitsOf([zx(crop(b,X[i][0],X[i][1],Y[j][0],Y[j][1]))]);if(d)return d}}return''};
   if('BarcodeDetector' in window){try{new BarcodeDetector().detect(img).then(function(rs){var d=digitsOf(rs.map(function(x){return x.rawValue}));done(d||all())},function(){done(all())});return}catch(x){}}
   done(all())},30)};img.src=url});
