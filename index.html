@@ -31,6 +31,14 @@ h2{font-size:17px;margin:22px 0 6px}
 .log button{min-height:38px;padding:0 10px;border:1px solid #cfcfca;background:#fff;font-size:14px}
 .note{color:#6b6b68;font-size:14px}
 .setup{margin-top:20px;padding:16px;background:#fff3b0;border-radius:6px}
+.modes{display:flex;margin-top:12px;border:2px solid #111;border-radius:6px;overflow:hidden}.modes button{flex:1;min-height:50px;border:0;border-radius:0;background:#fff;color:#111;font-weight:700;font-size:17px}.modes button.on{background:#111;color:#fff}
+body.cut .big{background:#1f5fbf}body.cut .modes{border-color:#1f5fbf}body.cut .modes button.on{background:#1f5fbf}body.cut header{border-bottom-color:#1f5fbf}
+#pick{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:4px solid #1f5fbf;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.3);z-index:10;max-height:82vh;overflow:auto}
+#pick h3{margin:0;font-size:19px}#pick .who{color:#6b6b68;font-size:14px;margin:2px 0 6px}
+.pi{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:58px;margin-top:8px;padding:8px 12px;border:2px solid #1f5fbf;border-radius:6px;background:#eef3fc;color:#111;font-size:17px;text-align:left}
+.pi .tg{font-size:13px;font-weight:700;white-space:nowrap;color:#1f5fbf}.pi.off{border-color:#cfcfca;background:#f4f4f1;color:#999}.pi.off .nm{text-decoration:line-through}.pi.off .tg{color:#6b6b68}
+.pbtn{display:flex;flex-direction:column;gap:8px;margin-top:14px}.pbtn button{min-height:54px;border:0;font-weight:700;font-size:17px}#pok{background:#1f5fbf;color:#fff}#pnone{background:#fff;border:1.5px solid #111!important;color:#111}
+.mtag{display:inline-block;font-size:12px;font-weight:700;padding:0 6px;border-radius:3px;margin-right:4px;background:#1d7a3a;color:#fff}.mtag.c{background:#1f5fbf}
 </style></head><body>
 <div class="w">
 <header><div><h1 data-i="title">출고 스캔</h1><p class="sub" data-i="sub">드림산업 · 이 링크는 외부에 공유하지 마세요</p></div><div id="cnt"><button id="lang" type="button">English</button><span data-i="cnt">이번에 찍은 송장</span><b id="n">0</b></div></header>
@@ -38,6 +46,7 @@ h2{font-size:17px;margin:22px 0 6px}
 <div id="nokey" class="setup" hidden data-i="nokey" data-html="1"></div>
 
 <div id="app">
+<div class="modes"><button type="button" data-mode="ship" data-i="modeShip">출고</button><button type="button" data-mode="cut" data-i="modeCut">재단</button></div>
 <button class="big" id="live" data-i="live">카메라 연속 스캔 시작</button>
 <div id="lv" hidden><video id="vid" playsinline muted autoplay></video><div class="guide"></div><div class="bar"><span data-i="bar">노란 칸에 송장 바코드를 맞추세요</span><button id="stop" data-i="stop">끝내기</button></div></div>
 <div class="alt"><label class="ghost"><span data-i="photo">사진 한 장으로 찍기</span><input type="file" id="cam" accept="image/*" capture="environment"></label></div>
@@ -45,6 +54,7 @@ h2{font-size:17px;margin:22px 0 6px}
 <div id="fb" data-i="fb0">카메라를 켜고 송장 바코드를 노란 칸에 갖다 대면, 출고완료로 바뀝니다.</div>
 <h2 data-i="recent">방금 찍은 송장</h2><ul class="log" id="log"></ul>
 </div>
+<div id="pick" hidden><h3 data-i="pickTitle">재단이 필요한 제품만 남겨 주세요</h3><div class="who" id="pwho"></div><div id="pitems"></div><div class="pbtn"><button type="button" id="pok"></button><button type="button" id="pnone" data-i="pnone">모두 재고 있음 (등록 안 함)</button></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
@@ -55,14 +65,15 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 var T={ko:{title:'출고 스캔',sub:'드림산업 · 이 링크는 외부에 공유하지 마세요',cnt:'이번에 찍은 송장',live:'카메라 연속 스캔 시작',bar:'노란 칸에 송장 바코드를 맞추세요',stop:'끝내기',photo:'사진 한 장으로 찍기',man:'송장번호 직접 입력 후 Enter',fb0:'카메라를 켜고 송장 바코드를 노란 칸에 갖다 대면, 출고완료로 바뀝니다.',recent:'방금 찍은 송장',none:'아직 없습니다.',undo:'취소',undone:'취소됨',
  nokey:'<b>관리자 링크로 열어 주세요.</b><br>드림산업이 받은 "휴대폰 스캔 링크"(주소 끝에 #k=… 가 붙은 링크)로 한 번 열면, 이 휴대폰이 기억합니다.',
  ok:'✔ 출고완료',dupS:'⚠ 중복 · 이미 출고완료',dupL:'⚠ 중복 · 이미 찍은 송장',dupL2:'{d} 은(는) 방금 출고완료 처리했습니다.',nf2:'등록된 송장이 아닙니다. 송장 파일을 먼저 올렸는지 확인해 주세요.',err:'처리하지 못했습니다.',net:'인터넷 연결을 확인해 주세요.',net2:'{d} 다시 찍어 주세요.',proc:'처리 중… ',reading:'바코드 읽는 중…',noread:'바코드를 읽지 못했습니다.',noread2:'송장 바코드만 크게 나오게 다시 찍거나 번호를 직접 입력해 주세요.',
- nocam:'이 브라우저에서는 카메라를 켤 수 없습니다.',nocam2:'크롬이나 사파리로 열어 주세요.',camfail:'카메라를 켜지 못했습니다.',perm:'카메라 권한을 허용해 주세요. 카카오톡 안에서 열었다면 오른쪽 아래 메뉴에서 "다른 브라우저로 열기"를 눌러 크롬으로 열어 주세요.',busycam:'다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요.',liveon:'송장을 한 장씩 노란 칸에 갖다 대세요. 인식되면 "삑" 소리와 함께 초록색으로 바뀝니다.'},
+ nocam:'이 브라우저에서는 카메라를 켤 수 없습니다.',nocam2:'크롬이나 사파리로 열어 주세요.',camfail:'카메라를 켜지 못했습니다.',perm:'카메라 권한을 허용해 주세요. 카카오톡 안에서 열었다면 오른쪽 아래 메뉴에서 "다른 브라우저로 열기"를 눌러 크롬으로 열어 주세요.',busycam:'다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요.',liveon:'송장을 한 장씩 노란 칸에 갖다 대세요. 인식되면 "삑" 소리와 함께 초록색으로 바뀝니다.',modeShip:'출고',modeCut:'재단',cutTitle:'재단 스캔',cutok:'✔ 재단 등록',cutdup:'⚠ 중복 · 이미 재단 등록된 송장',cutdup2:'{d}에 등록됨',pickTitle:'재단이 필요한 제품만 남겨 주세요',need:'재단 필요',stock:'재고 있음',pok:'선택한 {d}개 재단 등록',pnone:'모두 재고 있음 (등록 안 함)',skipped:'등록하지 않았습니다 (모두 재고 있음)',loading:'송장 목록 불러오는 중…',loaded:'재단 모드 · 송장 {d}건 준비됨',loadfail:'송장 목록을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.',cutWarn:'재단 미완료',cutfb0:'재단이 필요한 송장을 찍으세요. 제품이 여러 개면 재고 있는 제품을 빼고 등록합니다.'},
 en:{title:'Shipping Scan',sub:'Dream Industry · Do not share this link',cnt:'Scanned now',live:'Start camera scan',bar:'Put the barcode in the yellow box',stop:'Stop',photo:'Take one photo',man:'Type tracking no. + Enter',fb0:'Start the camera and hold the label barcode in the yellow box. It will be marked as shipped.',recent:'Recently scanned',none:'Nothing yet.',undo:'Undo',undone:'Undone',
  nokey:'<b>Please open the admin link.</b><br>Open the "phone scan link" (ending with #k=…) once. This phone will remember it.',
  ok:'✔ Shipped',dupS:'⚠ Duplicate · already shipped',dupL:'⚠ Duplicate · already scanned',dupL2:'{d} was already scanned and shipped.',nf2:'This tracking number is not registered. Ask the office to upload the label file.',err:'Could not process.',net:'Check the internet connection.',net2:'Please scan {d} again.',proc:'Processing… ',reading:'Reading barcode…',noread:'Could not read the barcode.',noread2:'Take the photo closer to the barcode, or type the number.',
- nocam:'The camera cannot be used in this browser.',nocam2:'Please open in Chrome or Safari.',camfail:'Could not start the camera.',perm:'Please allow camera permission. If you opened it in KakaoTalk, tap the menu (bottom right) → "Open in other browser" → Chrome.',busycam:'Check that no other app is using the camera.',liveon:'Hold each label in the yellow box. A beep and green flash mean it is done.'}};
+ nocam:'The camera cannot be used in this browser.',nocam2:'Please open in Chrome or Safari.',camfail:'Could not start the camera.',perm:'Please allow camera permission. If you opened it in KakaoTalk, tap the menu (bottom right) → "Open in other browser" → Chrome.',busycam:'Check that no other app is using the camera.',liveon:'Hold each label in the yellow box. A beep and green flash mean it is done.',modeShip:'Ship',modeCut:'Cut',cutTitle:'Cutting Scan',cutok:'✔ Added to cutting list',cutdup:'⚠ Duplicate · already in cutting list',cutdup2:'added on {d}',pickTitle:'Keep only the items that need cutting',need:'Needs cutting',stock:'In stock',pok:'Add {d} item(s) to cutting',pnone:'All in stock (do not add)',skipped:'Not added (all in stock)',loading:'Loading orders…',loaded:'Cut mode · {d} orders ready',loadfail:'Could not load orders. Check the internet connection.',cutWarn:'Cutting not finished',cutfb0:'Scan labels that need cutting. If a label has several items, remove the ones in stock.'}};
+window.MODE='ship';try{window.MODE=localStorage.getItem('mode')||'ship'}catch(e){}if(window.MODE==='cut')document.body.classList.add('cut');
 var L='ko';try{L=localStorage.getItem('lang')||((navigator.language||'').indexOf('ko')===0?'ko':'en')}catch(e){}
 function t(k,d){var s=(T[L]&&T[L][k])||T.ko[k]||k;return d!=null?s.replace('{d}',d):s}
-function applyLang(){document.documentElement.lang=L;document.querySelectorAll('[data-i]').forEach(function(el){if(el.dataset.html)el.innerHTML=t(el.dataset.i);else el.textContent=t(el.dataset.i)});document.querySelectorAll('[data-ip]').forEach(function(el){el.placeholder=t(el.dataset.ip)});$('#lang').textContent=L==='ko'?'English':'한국어';document.title=t('title')+' · '+(L==='ko'?'드림산업':'Dream Industry');if(window._logReady)drawLog()}
+function applyLang(){document.documentElement.lang=L;var h=document.querySelector('h1');if(h)h.dataset.i=(window.MODE==='cut'?'cutTitle':'title');document.querySelectorAll('.modes button').forEach(function(b){b.classList.toggle('on',b.dataset.mode===(window.MODE||'ship'))});document.querySelectorAll('[data-i]').forEach(function(el){if(el.dataset.html)el.innerHTML=t(el.dataset.i);else el.textContent=t(el.dataset.i)});document.querySelectorAll('[data-ip]').forEach(function(el){el.placeholder=t(el.dataset.ip)});$('#lang').textContent=L==='ko'?'English':'한국어';document.title=t(window.MODE==='cut'?'cutTitle':'title')+' · '+(L==='ko'?'드림산업':'Dream Industry');if(window._logReady)drawLog()}
 $('#lang').addEventListener('click',function(){L=L==='ko'?'en':'ko';try{localStorage.setItem('lang',L)}catch(e){}applyLang()});
 applyLang();
 // 관리자 코드: 주소의 #k=... 에서 읽고 이 휴대폰에 기억 (서버로 전송되지 않음)
@@ -72,18 +83,78 @@ var log=[],n=0,queue=[],busy=false;window._logReady=1;
 function call(api,inv){return fetch(API+'?api='+api+'&k='+encodeURIComponent(K)+'&inv='+encodeURIComponent(inv)).then(function(r){return r.json()})}
 function beep(ok){try{if(navigator.vibrate)navigator.vibrate(ok?120:[200,100,200]);actx=actx||new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=ok?1500:330;g.gain.value=.6;if(actx.state==='suspended')actx.resume();o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.15:.5))}catch(e){}}
 var actx=null;
-function drawLog(){$('#log').innerHTML=log.length?log.slice(0,60).map(function(x,i){return '<li><span class="t">'+esc(x.time.slice(11))+'</span><span class="who"><b>'+esc(x.recv)+'</b> · '+esc(x.client)+'<span>'+esc(x.inv)+' · '+esc(x.name)+'</span></span>'+(x.undone?'<span class="note">'+t('undone')+'</span>':'<button data-un="'+i+'">'+t('undo')+'</button>')+'</li>'}).join(''):'<li class="note">'+t('none')+'</li>'}
-$('#log').addEventListener('click',function(e){var i=e.target.dataset.un;if(i==null)return;var x=log[+i];e.target.disabled=true;call('unship',x.inv).then(function(){x.undone=true;n--;$('#n').textContent=n;drawLog()},function(){e.target.disabled=false})});
+function drawLog(){$('#log').innerHTML=log.length?log.slice(0,60).map(function(x,i){return '<li><span class="t">'+esc(x.time.slice(11))+'</span><span class="who"><span class="mtag'+(x.mode==='cut'?' c':'')+'" style="display:inline-block">'+t(x.mode==='cut'?'modeCut':'modeShip')+'</span><b>'+esc(x.recv)+'</b> · '+esc(x.client)+'<span>'+esc(x.inv)+' · '+esc(x.name)+'</span></span>'+(x.undone?'<span class="note">'+t('undone')+'</span>':'<button data-un="'+i+'">'+t('undo')+'</button>')+'</li>'}).join(''):'<li class="note">'+t('none')+'</li>'}
+$('#log').addEventListener('click',function(e){var i=e.target.dataset.un;if(i==null)return;var x=log[+i];e.target.disabled=true;(x.mode==='cut'?post({api:'cutunreg',inv:x.inv}).then(function(){if(ORD[x.inv])ORD[x.inv].reg=''}):call('unship',x.inv)).then(function(){x.undone=true;n--;$('#n').textContent=n;drawLog()},function(){e.target.disabled=false})});
 function next(){if(busy||!queue.length)return;busy=true;var inv=queue.shift(),fb=$('#fb');
  call('ship',inv).then(function(r){busy=false;
-  if(r.status==='ok'){fb.className='ok';fb.innerHTML='<b>'+t('ok')+'</b> '+esc(r.recv)+' · '+esc(r.client)+'<br><span class="note">'+esc(r.name)+'</span>';log.unshift(r);n++;$('#n').textContent=n;drawLog();beep(true)}
+  if(r.status==='ok'){fb.className='ok';fb.innerHTML='<b>'+t('ok')+'</b> '+esc(r.recv)+' · '+esc(r.client)+(r.cutWarn?' <b style="color:#c4281c">· ⚠ '+t('cutWarn')+' '+esc(r.cutWarn)+'</b>':'')+'<br><span class="note">'+esc(r.name)+'</span>';r.mode='ship';log.unshift(r);n++;$('#n').textContent=n;drawLog();beep(true)}
   else if(r.status==='dup'){fb.className='bad';fb.innerHTML='<b>'+t('dupS')+'</b> '+esc(r.recv)+' · '+esc(r.client)+' ('+esc(r.time)+')';beep(false)}
   else if(r.status==='notfound'){fb.className='bad';fb.innerHTML='<b>❌ '+esc(r.inv)+'</b><br>'+t('nf2');beep(false)}
   else{fb.className='bad';fb.innerHTML='<b>'+t('err')+'</b> '+esc(r.message||'');beep(false)}
   next()},function(){busy=false;fb.className='bad';fb.innerHTML='<b>'+t('net')+'</b> '+t('net2',esc(inv));beep(false);next()})}
 drawLog();
-function add(inv){queue.push(inv);var fb=$('#fb');fb.className='';fb.textContent=t('proc')+inv;next()}
+function add(inv){if(window.MODE==='cut'){cutAdd(inv);return}queue.push(inv);var fb=$('#fb');fb.className='';fb.textContent=t('proc')+inv;next()}
 $('#man').addEventListener('keydown',function(e){if(e.key!=='Enter')return;e.preventDefault();var v=this.value.replace(/\D/g,'');this.value='';if(v)add(v)});
+
+// ---------- 재단 모드 ----------
+
+function norm(s){return String(s||'').toLowerCase().replace(/(\d)\s+(?=\d)/g,'$1|').replace(/\s+/g,'').replace(/[×X＊*]/g,'x')}
+function buildIndex(groups){const a=[];for(const g of groups)for(const al of g.aliases){const k=norm(al);if(k)a.push([k,g.name])}a.sort((x,y)=>y[0].length-x[0].length);return a}
+function findAll(str,idx){const out=[];let i=0;while(i<str.length){let hit=null;for(const [k,n] of idx){if(str.startsWith(k,i)){hit=[k,n];break}}if(hit){out.push({pos:i,end:i+hit[0].length,name:hit[1]});i+=hit[0].length}else i++}return out}
+function bestColor(str,idx){for(const [k,n] of idx){if(str.includes(k))return n}return null}
+const SIZE_RE=/(\d{2,3})(?:cm)?x(\d{2,3})(?:cm)?|(?<!타)원형(\d{2,3})(?![\dx])|(\d{2,3})(?:cm)?ø|(\d{2,3})\(코너\)/g;
+function shapeOf(s){if(/반원/.test(s))return'반원';if(/타원/.test(s))return'타원';if(/라운드/.test(s))return'라운드';return''}
+function sizesIn(s){const r=[];let m;SIZE_RE.lastIndex=0;while((m=SIZE_RE.exec(s))){let label;if(m[1]){let a=+m[1],b=+m[2];if(a>b)[a,b]=[b,a];label=a+'x'+b}else if(m[3]||m[4])label='원형 '+(m[3]||m[4]);else label='코너 '+m[5];r.push({pos:m.index,end:m.index+m[0].length,label,circ:!m[1]})}return r}
+function parseName(raw,fIdx,cIdx,noColor){noColor=noColor||new Set();
+  const s=norm(raw);const fab=findAll(s,fIdx);const items=[];const CUS=/주문제작|제작|맞춤|사이즈검수/;const preAll=fab.length?s.slice(0,fab[0].pos):'';
+  const segs=[];
+  if(!fab.length)segs.push({fabric:null,text:s});
+  else{const pre=s.slice(0,fab[0].pos);if(sizesIn(pre).length)segs.push({fabric:null,text:pre});
+    fab.forEach((f,i)=>segs.push({fabric:f.name,text:s.slice(f.end,i+1<fab.length?fab[i+1].pos:s.length)}))}
+  for(const sg of segs){const sz=sizesIn(sg.text);
+    const parts=sz.length<=1?[{t:sg.text,z:sz[0]}]:sz.map((z,i)=>({t:sg.text.slice(i?sz[i-1].end:0,i+1<sz.length?sz[i+1].pos:sg.text.length),z}));
+    const segColor=bestColor(sg.text,cIdx);
+    for(const p of parts){
+      let label='미확인';
+      if(p.z){label=p.z.label;if(!p.z.circ){const sh=shapeOf(p.t.slice(p.t.indexOf(p.z.label.split('x')[0])>=0?0:0));if(sh)label+=' '+sh}}
+      const qm=p.t.match(/(?:^|[^\d])(\d{1,2})매/);const qty=qm?Math.max(1,+qm[1]):1;
+      items.push({fabric:sg.fabric||'미등록',color:bestColor(p.t,cIdx)||segColor||(noColor.has(sg.fabric)?'-':'미등록'),size:label,qty,custom:CUS.test(sg.text)||CUS.test(preAll)})
+    }}
+  return items}
+
+function post(o){o.k=K;return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()})}
+var ORD={},FI=[],CI=[],NCs=new Set(),ordAt=0,loadingO=false,paused=false;
+function loadOrders(cb){if(loadingO)return;loadingO=true;var fb=$('#fb');fb.className='';fb.textContent=t('loading');
+ fetch(API+'?api=orders&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(r){loadingO=false;if(r.status!=='ok')throw 0;ORD={};r.orders.forEach(function(o){ORD[o[0]]={inv:o[0],client:o[1],recv:o[2],name:o[3],memo:o[4],reg:o[5]}});var D=r.dict||{};FI=buildIndex(D.fabrics||[]);CI=buildIndex(D.colors||[]);NCs=new Set((D.fabrics||[]).filter(function(f){return f.noColor}).map(function(f){return f.name}));ordAt=Date.now();fb.textContent=t('loaded',r.orders.length);cb&&cb(true)})
+ .catch(function(){loadingO=false;fb.className='bad';fb.textContent=t('loadfail');cb&&cb(false)})}
+function setMode(m){window.MODE=m;try{localStorage.setItem('mode',m)}catch(e){}document.body.classList.toggle('cut',m==='cut');seen={};lastCode='';applyLang();var fb=$('#fb');fb.className='';fb.textContent=t(m==='cut'?'cutfb0':'fb0');if(m==='cut'&&Date.now()-ordAt>120000)loadOrders()}
+document.querySelectorAll('.modes button').forEach(function(b){b.addEventListener('click',function(){if(b.dataset.mode!==window.MODE)setMode(b.dataset.mode)})});
+function nf(inv){var fb=$('#fb');fb.className='bad';fb.innerHTML='<b>❌ '+esc(inv)+'</b><br>'+t('nf2');beep(false)}
+function cutAdd(inv){var o=ORD[inv];
+ if(!o){if(Date.now()-ordAt>10000)loadOrders(function(){if(ORD[inv])cutAdd2(ORD[inv]);else nf(inv)});else nf(inv);return}
+ cutAdd2(o)}
+function lbl(it){return it.fabric+' / '+it.color+' / '+it.size+(it.qty>1?' ×'+it.qty:'')}
+function cutAdd2(o){var fb=$('#fb');
+ if(o.reg){fb.className='bad';fb.innerHTML='<b>'+t('cutdup')+'</b> '+esc(o.recv)+' · '+esc(o.client)+' ('+t('cutdup2',esc(o.reg))+')';beep(false);return}
+ var items=parseName(o.name,FI,CI,NCs);
+ if(items.length<=1){cutPost(o,[0],items);return}
+ openPick(o,items)}
+var pk=null;
+function openPick(o,items){paused=true;pk={o:o,items:items,sel:items.map(function(){return true})};$('#pwho').textContent=o.recv+' · '+o.client+' · '+o.inv;drawPick();$('#pick').hidden=false;beep(true)}
+function drawPick(){$('#pitems').innerHTML=pk.items.map(function(it,i){return '<button type="button" class="pi'+(pk.sel[i]?'':' off')+'" data-pi="'+i+'"><span class="nm">'+esc(lbl(it))+'</span><span class="tg">'+(pk.sel[i]?t('need'):t('stock'))+'</span></button>'}).join('');var c=pk.sel.filter(Boolean).length;$('#pok').textContent=t('pok',c);$('#pok').disabled=!c;$('#pok').style.opacity=c?1:.4}
+$('#pitems').addEventListener('click',function(e){var b=e.target.closest('[data-pi]');if(!b)return;pk.sel[+b.dataset.pi]=!pk.sel[+b.dataset.pi];drawPick()});
+function closePick(){$('#pick').hidden=true;paused=false;pk=null;lastCode='';lastAt=Date.now()}
+$('#pok').addEventListener('click',function(){if(!pk)return;var idx=[];pk.sel.forEach(function(s,i){if(s)idx.push(i)});var o=pk.o,items=pk.items;closePick();cutPost(o,idx,items)});
+$('#pnone').addEventListener('click',function(){if(!pk)return;closePick();var fb=$('#fb');fb.className='';fb.textContent=t('skipped')});
+function cutPost(o,idx,items){var fb=$('#fb');fb.className='';fb.textContent=t('proc')+o.inv;
+ post({api:'cutreg',inv:o.inv,items:idx}).then(function(r){
+  if(r.status==='ok'){o.reg=r.date;fb.className='ok';fb.innerHTML='<b>'+t('cutok')+'</b> '+esc(o.recv)+' · '+esc(o.client)+'<br><span class="note">'+idx.map(function(i){return esc(lbl(items[i]||{fabric:'?',color:'',size:''}))}).join(' · ')+'</span>';log.unshift({mode:'cut',inv:o.inv,recv:o.recv,client:o.client,name:idx.map(function(i){return lbl(items[i]||{})}).join(' · '),time:new Date(Date.now()+9*3600e3).toISOString().replace('T',' ').slice(0,16)});n++;$('#n').textContent=n;drawLog();beep(true)}
+  else if(r.status==='dup'){o.reg=r.date;fb.className='bad';fb.innerHTML='<b>'+t('cutdup')+'</b> '+esc(r.recv)+' · '+esc(r.client)+' ('+t('cutdup2',esc(r.date))+')';beep(false)}
+  else if(r.status==='notfound')nf(o.inv);
+  else{fb.className='bad';fb.innerHTML='<b>'+t('err')+'</b> '+esc(r.message||'');beep(false)}
+ },function(){fb.className='bad';fb.innerHTML='<b>'+t('net')+'</b> '+t('net2',esc(o.inv));beep(false)})}
+if(window.MODE==='cut'){$('#fb').textContent=t('cutfb0');loadOrders()}
+setInterval(function(){if(window.MODE==='cut'&&!paused&&Date.now()-ordAt>180000)loadOrders()},30000);
 // 바코드 읽기
 function digitsOf(list){var c=list.map(function(t){return String(t).replace(/\D/g,'')}).filter(function(t){return t.length>=10&&t.length<=14});c.sort(function(a,b){return Math.abs(a.length-12)-Math.abs(b.length-12)});return c[0]||''}
 function zx(cv){var Z=window.ZXing;if(!Z)return'';try{var h=new Map();h.set(Z.DecodeHintType.TRY_HARDER,true);h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.ITF,Z.BarcodeFormat.CODABAR,Z.BarcodeFormat.EAN_13]);var r=new Z.MultiFormatReader();r.setHints(h);return r.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText()}catch(e){return''}}
@@ -97,7 +168,7 @@ function liveZx(v){var w=v.videoWidth,h=v.videoHeight;if(!w)return'';var base=ca
 function got(d){var now=Date.now();if(d===lastCode&&now-lastAt<2500){lastAt=now;return}lastCode=d;lastAt=now;
  if(seen[d]){var fb=$('#fb');fb.className='bad';fb.innerHTML='<b>'+t('dupL')+'</b><br>'+t('dupL2',esc(d));var lv=$('#lv');lv.className='dup';setTimeout(function(){lv.className=''},600);beep(false);return}
  seen[d]=1;var lv2=$('#lv');lv2.className='hit';setTimeout(function(){lv2.className=''},450);add(d)}
-function tick(){if(!stream||busyF)return;var v=$('#vid');if(v.readyState<2)return;busyF=true;
+function tick(){if(!stream||busyF||paused)return;var v=$('#vid');if(v.readyState<2)return;busyF=true;
  var fin=function(d){busyF=false;if(d)got(d)};
  if(det){det.detect(v).then(function(rs){fin(digitsOf(rs.map(function(x){return x.rawValue})))},function(){fin(liveZx(v))});return}
  fin(liveZx(v))}
