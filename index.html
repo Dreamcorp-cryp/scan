@@ -109,7 +109,8 @@ function bestColor(str,idx){for(const [k,n] of idx){if(str.includes(k))return n}
 const SIZE_RE=/(\d{2,3})(?:cm)?x(\d{2,3})(?:cm)?|(?<!타)원형(\d{2,3})(?![\dx])|(\d{2,3})(?:cm)?ø|(\d{2,3})\(코너\)/g;
 function shapeOf(s){if(/반원/.test(s))return'반원';if(/타원/.test(s))return'타원';if(/라운드/.test(s))return'라운드';return''}
 function sizesIn(s){const r=[];let m;SIZE_RE.lastIndex=0;while((m=SIZE_RE.exec(s))){let label;if(m[1]){let a=+m[1],b=+m[2];if(a>b)[a,b]=[b,a];label=a+'x'+b}else if(m[3]||m[4])label='원형 '+(m[3]||m[4]);else label='코너 '+m[5];r.push({pos:m.index,end:m.index+m[0].length,label,circ:!m[1]})}return r}
-function parseName(raw,fIdx,cIdx,noColor){noColor=noColor||new Set();
+function buildFC(fabs,cIdx){const o={};for(const f of fabs||[])if(f&&f.colors&&f.colors.length)o[f.name]=buildIndex(f.colors).concat(cIdx).sort((x,y)=>y[0].length-x[0].length);return o}
+function parseName(raw,fIdx,cIdx,noColor,fcIdx){noColor=noColor||new Set();fcIdx=fcIdx||{};
   const s=norm(raw);const fab=findAll(s,fIdx);const items=[];const CUS=/주문제작|제작|맞춤|사이즈검수/;const preAll=fab.length?s.slice(0,fab[0].pos):'';
   const segs=[];
   if(!fab.length)segs.push({fabric:null,text:s});
@@ -117,19 +118,19 @@ function parseName(raw,fIdx,cIdx,noColor){noColor=noColor||new Set();
     fab.forEach((f,i)=>segs.push({fabric:f.name,text:s.slice(f.end,i+1<fab.length?fab[i+1].pos:s.length)}))}
   for(const sg of segs){const sz=sizesIn(sg.text);
     const parts=sz.length<=1?[{t:sg.text,z:sz[0]}]:sz.map((z,i)=>({t:sg.text.slice(i?sz[i-1].end:0,i+1<sz.length?sz[i+1].pos:sg.text.length),z}));
-    const segColor=bestColor(sg.text,cIdx);
+    const ci=(sg.fabric&&fcIdx[sg.fabric])||cIdx;const segColor=bestColor(sg.text,ci);
     for(const p of parts){
       let label='미확인';
       if(p.z){label=p.z.label;if(!p.z.circ){const sh=shapeOf(p.t.slice(p.t.indexOf(p.z.label.split('x')[0])>=0?0:0));if(sh)label+=' '+sh}}
       const qm=p.t.match(/(?:^|[^\d])(\d{1,2})매/);const qty=qm?Math.max(1,+qm[1]):1;
-      items.push({fabric:sg.fabric||'미등록',color:bestColor(p.t,cIdx)||segColor||(noColor.has(sg.fabric)?'-':'미등록'),size:label,qty,custom:CUS.test(sg.text)||CUS.test(preAll)})
+      items.push({fabric:sg.fabric||'미등록',color:bestColor(p.t,ci)||segColor||(noColor.has(sg.fabric)?'-':'미등록'),size:label,qty,custom:CUS.test(sg.text)||CUS.test(preAll)})
     }}
   return items}
 
 function post(o){o.k=K;return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()})}
-var ORD={},FI=[],CI=[],NCs=new Set(),ordAt=0,loadingO=false,paused=false;
+var ORD={},FI=[],CI=[],FCs={},NCs=new Set(),ordAt=0,loadingO=false,paused=false;
 function loadOrders(cb){if(loadingO)return;loadingO=true;var fb=$('#fb');fb.className='';fb.textContent=t('loading');
- fetch(API+'?api=orders&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(r){loadingO=false;if(r.status!=='ok')throw 0;ORD={};r.orders.forEach(function(o){ORD[o[0]]={inv:o[0],client:o[1],recv:o[2],name:o[3],memo:o[4],reg:o[5]}});var D=r.dict||{};FI=buildIndex(D.fabrics||[]);CI=buildIndex(D.colors||[]);NCs=new Set((D.fabrics||[]).filter(function(f){return f.noColor}).map(function(f){return f.name}));ordAt=Date.now();fb.textContent=t('loaded',r.orders.length);cb&&cb(true)})
+ fetch(API+'?api=orders&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(r){loadingO=false;if(r.status!=='ok')throw 0;ORD={};r.orders.forEach(function(o){ORD[o[0]]={inv:o[0],client:o[1],recv:o[2],name:o[3],memo:o[4],reg:o[5]}});var D=r.dict||{};FI=buildIndex(D.fabrics||[]);CI=buildIndex(D.colors||[]);FCs=buildFC(D.fabrics||[],CI);NCs=new Set((D.fabrics||[]).filter(function(f){return f.noColor}).map(function(f){return f.name}));ordAt=Date.now();fb.textContent=t('loaded',r.orders.length);cb&&cb(true)})
  .catch(function(){loadingO=false;fb.className='bad';fb.textContent=t('loadfail');cb&&cb(false)})}
 function setMode(m){window.MODE=m;try{localStorage.setItem('mode',m)}catch(e){}document.body.classList.toggle('cut',m==='cut');seen={};lastCode='';applyLang();var fb=$('#fb');fb.className='';fb.textContent=t(m==='cut'?'cutfb0':'fb0');if(m==='cut'&&Date.now()-ordAt>120000)loadOrders()}
 document.querySelectorAll('.modes button').forEach(function(b){b.addEventListener('click',function(){if(b.dataset.mode!==window.MODE)setMode(b.dataset.mode)})});
@@ -140,7 +141,7 @@ function cutAdd(inv){var o=ORD[inv];
 function lbl(it){return it.fabric+' / '+it.color+' / '+it.size+(it.qty>1?' ×'+it.qty:'')}
 function cutAdd2(o){var fb=$('#fb');
  if(o.reg){fb.className='bad';fb.innerHTML='<b>'+t('cutdup')+'</b> '+esc(o.recv)+' · '+esc(o.client)+' ('+t('cutdup2',esc(o.reg))+')';beep(false);return}
- var items=parseName(o.name,FI,CI,NCs);
+ var items=parseName(o.name,FI,CI,NCs,FCs);
  if(items.length<=1){cutPost(o,[0],items);return}
  openPick(o,items)}
 var pk=null;
