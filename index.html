@@ -103,8 +103,8 @@ $('#man').addEventListener('keydown',function(e){if(e.key!=='Enter')return;e.pre
 // ---------- 재단 모드 ----------
 
 function norm(s){return String(s||'').toLowerCase().replace(/(\d)\s+(?=\d)/g,'$1|').replace(/\s+/g,'').replace(/[×X＊*]/g,'x')}
-function buildIndex(groups){const a=[];for(const g of groups)for(const al of g.aliases){const k=norm(al);if(k)a.push([k,g.name])}a.sort((x,y)=>y[0].length-x[0].length);return a}
-function findAll(str,idx){const out=[];let i=0;while(i<str.length){let hit=null;for(const [k,n] of idx){if(str.startsWith(k,i)){hit=[k,n];break}}if(hit){out.push({pos:i,end:i+hit[0].length,name:hit[1]});i+=hit[0].length}else i++}return out}
+function buildIndex(groups){const a=[];for(const g of groups)for(const al of g.aliases){const sp=String(al).split('=');const k=norm(sp[0]);if(k)a.push(sp[1]?[k,g.name,sp[1].trim()]:[k,g.name])}a.sort((x,y)=>y[0].length-x[0].length);return a}
+function findAll(str,idx){const out=[];let i=0;while(i<str.length){let hit=null;for(const e of idx){if(str.startsWith(e[0],i)){hit=e;break}}if(hit){out.push({pos:i,end:i+hit[0].length,name:hit[1],dc:hit[2]});i+=hit[0].length}else i++}return out}
 function bestColor(str,idx){for(const [k,n] of idx){if(str.includes(k))return n}return null}
 function markEx(raw,items,ex){if(!ex||!ex.length)return items;const s=norm(raw);if(!ex.some(e=>{const k=norm(e);return k&&s.includes(k)}))return items;return items.map(i=>i.fabric==='미등록'||i.size==='미확인'?Object.assign({},i,{excluded:true}):i)}
 const SIZE_RE=/(\d{2,3})(?:cm)?x(\d{2,3})(?:cm)?|(?<!타)원형(\d{2,3})(?![\dx])|(\d{2,3})(?:cm)?ø|(\d{2,3})\(코너\)/g;
@@ -116,7 +116,7 @@ function parseName(raw,fIdx,cIdx,noColor,fcIdx){noColor=noColor||new Set();fcIdx
   const segs=[];
   if(!fab.length)segs.push({fabric:null,text:s});
   else{const pre=s.slice(0,fab[0].pos);if(sizesIn(pre).length)segs.push({fabric:null,text:pre});
-    fab.forEach((f,i)=>segs.push({fabric:f.name,text:s.slice(f.end,i+1<fab.length?fab[i+1].pos:s.length)}))}
+    fab.forEach((f,i)=>segs.push({fabric:f.name,dc:f.dc,text:s.slice(f.end,i+1<fab.length?fab[i+1].pos:s.length)}))}
   for(const sg of segs){const sz=sizesIn(sg.text);
     const parts=sz.length<=1?[{t:sg.text,z:sz[0]}]:sz.map((z,i)=>({t:sg.text.slice(i?sz[i-1].end:0,i+1<sz.length?sz[i+1].pos:sg.text.length),z}));
     const ci=(sg.fabric&&fcIdx[sg.fabric])||cIdx;const segColor=bestColor(sg.text,ci);
@@ -124,7 +124,7 @@ function parseName(raw,fIdx,cIdx,noColor,fcIdx){noColor=noColor||new Set();fcIdx
       let label='미확인';
       if(p.z){label=p.z.label;if(!p.z.circ){const sh=shapeOf(p.t.slice(p.t.indexOf(p.z.label.split('x')[0])>=0?0:0));if(sh)label+=' '+sh}}
       const qm=p.t.match(/(?:^|[^\d])(\d{1,2})매/);const qty=qm?Math.max(1,+qm[1]):1;
-      items.push({fabric:sg.fabric||'미등록',color:bestColor(p.t,ci)||segColor||(noColor.has(sg.fabric)?'-':'미등록'),size:label,qty,custom:CUS.test(sg.text)||CUS.test(preAll)})
+      items.push({fabric:sg.fabric||'미등록',color:bestColor(p.t,ci)||segColor||sg.dc||(noColor.has(sg.fabric)?'-':'미등록'),size:label,qty,custom:CUS.test(sg.text)||CUS.test(preAll)})
     }}
   return items}
 
