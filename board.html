@@ -224,7 +224,7 @@ if(!K){$('#nokey').hidden=false;$('#conn').textContent='관리자 코드가 없�
 }
 </script><script>
 (function(){
-var E={
+var EN={
 '재단 집계':'Cutting Board','불러오는 중…':'Loading…','새로고침':'Refresh','① 재단 집계':'① Cutting list','② 재단 완료':'② Cut done','③ 변환 설정':'③ Name settings',
 '재단이 필요한 송장은 휴대폰 스캔 화면에서':'Invoices that need cutting show up here when scanned in','[재단]':'[Cut]','모드로 찍으면 여기로 모입니다. 30초마다 자동으로 새로 불러와요.':'mode on the phone scanner. Refreshes every 30 seconds.',
 '관리자 링크로 열어 주세요.':'Please open the admin link.','주소 끝에 #k=… 가 붙은 링크로 한 번 열면 이 기기가 기억합니다.':'Open the link ending in #k=… once and this device will remember it.',
@@ -249,25 +249,57 @@ var E={
 '저장했습니다.':'Saved.','저장하지 못했습니다.':'Could not save.','저장하지 못했습니다. 다시 눌러 주세요.':'Could not save. Please try again.','비고를 저장하지 못했습니다.':'Could not save the note.','취소하지 못했습니다.':'Could not remove.','엑셀 도구를 불러오지 못했습니다.':'Could not load the Excel tool.',
 '관리자 코드가 없습니다.':'No admin code.','거래처 표현을 추가하세요':'Add client words','색상 구분 없음 (무늬 러그 등)':'No color (patterned rugs etc.)','항목이 없습니다.':'No items.','비어 있으면 제작 표기가 있는 것만 주문제작으로 봅니다.':'If empty, only items marked custom are treated as custom.',
 '미등록':'Unknown','미확인':'Unknown'};
-var R=[[/재단 대기 (\d+)건 · (\S+) 기준/,'Waiting: $1 · as of $2'],[/불러오지 못했습니다\. 인터넷 연결을 확인해 주세요\./,'Could not load. Check the internet connection.'],
+var REN=[[/재단 대기 (\d+)건 · (\S+) 기준/,'Waiting: $1 · as of $2'],[/불러오지 못했습니다\. 인터넷 연결을 확인해 주세요\./,'Could not load. Check the internet connection.'],
 [/남은 (\d+)장/,'$1 left'],[/^(\d+)장 완료$/,'$1 done'],[/^(\d+)건$/,'$1'],[/(\d+)\/(\d+) 재단$/,'$1/$2 cut'],[/재단 완료 (\d+\/\d+)/,'Cut done $1'],[/이월 (\d+\/\d+)~/,'Carried over since $1'],
 [/주문제작 · 제작 표기/,'Custom · marked'],[/주문제작 · 규격 외 사이즈/,'Custom · non-standard size'],[/ · 주문제작/g,' · Custom'],[/(\d+\/\d+) 등록/,'added $1'],[/ · 전체 (\d+)개 중 (\d+)개 재단/,' · $2 of $1 items to cut'],
 [/^메모: /,'Memo: '],[/ 당일$/,' Same-day'],[/송장 (\d+)건 중 (\d+)건\. 빨간 칸에 해당하는 단어를 아래 원단이나 색상에 추가하세요\./,'$2 of $1 invoices. Add the words in red to Fabric or Color below.'],
 [/재단 등록된 송장 (\d+)건 모두 인식했습니다\./,'All $1 registered invoices recognized.'],[/\/ 미등록/g,'/ Unknown'],[/^미등록 \//,'Unknown /'],[/\/ 미확인/g,'/ Unknown']];
+var TL={
+'재단 집계':'Listahan ng Gupit','불러오는 중…':'Nilo-load…','새로고침':'I-refresh','① 재단 집계':'① Listahan ng gupit','② 재단 완료':'② Tapos na gupit','③ 변환 설정':'③ Settings ng pangalan',
+'재단이 필요한 송장은 휴대폰 스캔 화면에서':'Lalabas dito ang mga invoice na kailangang gupitin kapag na-scan sa','[재단]':'[Gupit]','모드로 찍으면 여기로 모입니다. 30초마다 자동으로 새로 불러와요.':'mode ng phone scanner. Nagre-refresh tuwing 30 segundo.',
+'관리자 링크로 열어 주세요.':'Buksan ang admin link.','주소 끝에 #k=… 가 붙은 링크로 한 번 열면 이 기기가 기억합니다.':'Buksan nang isang beses ang link na nagtatapos sa #k=… at tatandaan ito ng device na ito.',
+'남은 재단 장수':'Natitirang gugupitin','이 날 재단 완료':'Nagupit ngayong araw','전날에서 이월':'Galing kahapon','이름 미등록':'Hindi kilalang pangalan',
+'이전 날짜에 못 끝낸 재단은 자동으로 넘어와':'Ang hindi natapos na gupit mula sa nakaraang araw ay kusang lilipat dito at may markang','이월':'Galing kahapon',
+'로 표시됩니다. 같은 제품이 오전·오후에 들어오면 한 줄에 수량이 합쳐져요. 체크하면 그 줄의 남은 수량이 모두 재단 완료로 바뀝니다. 수령인 옆 칸을 체크하면 당일출고로 표시돼 왼쪽에 모입니다(상품명·메모에 "당일"이 있으면 자동 체크).':'. Ang parehong produkto mula umaga at hapon ay pinagsasama sa isang linya. Kapag chineck ang linya, lahat ng natitira ay magiging tapos na. I-check ang kahon sa tabi ng recipient para gawing same-day; lilipat ito sa kaliwa (kusa itong naka-check kung may "당일" sa pangalan o memo).',
+'엑셀로 저장':'I-save bilang Excel','당일출고':'Same-day','당일출고 송장이 없습니다.':'Walang same-day na invoice.',
+'재단 집계에서 체크한 내용이 송장별로 모입니다. 송장 안의 제품이 모두 재단되면':'Dito pinagsasama ayon sa invoice ang mga chineck sa listahan ng gupit. Kapag nagupit na lahat ng item sa invoice, aakyat ito sa','재단 완료':'Tapos na',
+'로 올라와요. 일부만 끝난 송장은 아래 "재단 중"에서 제품별로 체크할 수 있어요. 잘못 등록한 송장은 [등록 취소]로 뺄 수 있습니다.':'. Ang mga bahagyang nagupit ay puwedeng i-check isa-isa sa "Ginugupit" sa ibaba. Gamitin ang [Alisin] para tanggalin ang maling na-scan na invoice.',
+'이 날 재단 완료된 송장':'Invoice na natapos ngayong araw','일부 재단됨':'Bahagyang nagupit','재단 대기':'Naghihintay','재단 중':'Ginugupit',
+'공장 이름 아래에 거래처들이 쓰는 표현을 넣어 두면, 그 표현이 들어간 상품명은 모두 그 공장 이름으로 인식됩니다. 띄어쓰기와 대소문자는 무시해요. 긴 표현이 먼저 맞춰지므로 "방수슬럽"과 "슬럽"을 따로 둘 수 있습니다.':'Ilagay sa ilalim ng bawat factory name ang mga salitang ginagamit ng client; lahat ng product name na may ganoong salita ay babasahin bilang factory name na iyon. Hindi pinapansin ang space at malaking titik. Mas inuuna ang mahabang salita, kaya puwedeng magkahiwalay ang "방수슬럽" at "슬럽".',
+'바로 확인해 보기':'Subukan','재단 등록된 송장 중 인식 못 한 상품명':'Mga product name na hindi nakilala','기본 사이즈':'Karaniwang sukat',
+'여기 없는 사이즈가 들어오면 주문제작으로 표시되고, 재단 집계에 수령인과 발주처가 같이 나옵니다. 형태가 있는 사이즈는 "150x225 타원", "원형 100"처럼 적어 주세요. 작은 숫자를 앞에 씁니다.':'Ang sukat na wala rito ay mamarkahang custom, at ipapakita ang recipient at client. Isulat ang may hugis na sukat tulad ng "150x225 타원" o "원형 100", maliit na numero muna.',
+'원단':'Tela','색상':'Kulay','+ 원단 추가':'+ Magdagdag ng tela','+ 색상 추가':'+ Magdagdag ng kulay',
+'사이즈는 자동으로 읽습니다. 작은 숫자가 앞에 오도록 맞추고(200x80 → 80x200), 타원·원형·라운드·반원·코너는 사이즈 뒤에 붙여요. 이미 재단 체크한 송장의 상품명 분리 방식이 바뀌면 체크가 맞지 않을 수 있으니, 설정은 재단 전에 고치는 게 좋습니다.':'Kusang binabasa ang sukat, maliit na numero muna (200x80 → 80x200), at ang oval/round/rounded/half-round/corner ay nasa dulo. Kapag binago ang settings pagkatapos mag-check, puwedeng hindi na tumugma ang check, kaya baguhin ito bago gumupit.',
+'변환 설정이 바뀌었습니다. 저장해야 다른 컴퓨터에도 반영돼요.':'Nabago ang settings. I-save para lumabas din sa ibang computer.','변환 설정이 바뀌었습니다. 저장해야 다른 기기에도 반영돼요.':'Nabago ang settings. I-save para lumabas din sa ibang device.',
+'저장':'I-save','되돌리기':'Ibalik','사이즈':'Sukat','남은 수량':'Natitira','수령인 · 당일출고':'Recipient · Same-day','비고':'Tala','재단완료':'Tapos na',
+'당일':'Same-day','출고됨':'Naipadala na','등록 취소':'Alisin','정말 취소?':'Sigurado ka?','정말?':'Sigurado?','삭제':'Burahin','브랜드':'Brand','원래 상품명':'Orihinal na pangalan','상품명':'Product name','건수':'Bilang','인식 결과':'Resulta',
+'이름을 못 알아본 상품':'Hindi nakilalang produkto','③ 변환 설정에서 표현을 등록하면 자동으로 다시 정리됩니다.':'Irehistro ang salita sa ③ Settings ng pangalan at kusa itong aayusin.',
+'재단할 송장이 없습니다. 휴대폰 [재단] 모드로 찍으면 원단별로 모입니다.':'Walang gugupitin. Mag-scan gamit ang [Gupit] mode sa phone at lalabas dito ayon sa tela.',
+'이 날 재단이 끝난 송장이 없습니다.':'Walang natapos na invoice ngayong araw.','재단 중인 송장이 없습니다.':'Walang ginugupit na invoice.','재단 등록된 송장이 없습니다.':'Walang naka-register na invoice.',
+'저장했습니다.':'Na-save.','저장하지 못했습니다.':'Hindi na-save.','저장하지 못했습니다. 다시 눌러 주세요.':'Hindi na-save. Pindutin ulit.','비고를 저장하지 못했습니다.':'Hindi na-save ang tala.','취소하지 못했습니다.':'Hindi maalis.','엑셀 도구를 불러오지 못했습니다.':'Hindi ma-load ang Excel tool.',
+'관리자 코드가 없습니다.':'Walang admin code.','거래처 표현을 추가하세요':'Magdagdag ng salita ng client','색상 구분 없음 (무늬 러그 등)':'Walang kulay (may disenyong rug, atbp.)','항목이 없습니다.':'Walang item.','비어 있으면 제작 표기가 있는 것만 주문제작으로 봅니다.':'Kapag walang laman, ang may markang custom lang ang ituturing na custom.',
+'미등록':'Hindi kilala','미확인':'Hindi kilala'};
+var RTL=[[/재단 대기 (\d+)건 · (\S+) 기준/,'Naghihintay: $1 · as of $2'],[/불러오지 못했습니다\. 인터넷 연결을 확인해 주세요\./,'Hindi ma-load. Tingnan ang internet connection.'],
+[/남은 (\d+)장/,'$1 natitira'],[/^(\d+)장 완료$/,'$1 tapos'],[/^(\d+)건$/,'$1'],[/(\d+)\/(\d+) 재단$/,'$1/$2 nagupit'],[/재단 완료 (\d+\/\d+)/,'Tapos $1'],[/이월 (\d+\/\d+)~/,'Galing $1'],
+[/주문제작 · 제작 표기/,'Custom · may marka'],[/주문제작 · 규격 외 사이즈/,'Custom · hindi karaniwang sukat'],[/ · 주문제작/g,' · Custom'],[/(\d+\/\d+) 등록/,'idinagdag $1'],[/ · 전체 (\d+)개 중 (\d+)개 재단/,' · $2 sa $1 item ang gugupitin'],
+[/^메모: /,'Memo: '],[/ 당일$/,' Same-day'],[/송장 (\d+)건 중 (\d+)건\. 빨간 칸에 해당하는 단어를 아래 원단이나 색상에 추가하세요\./,'$2 sa $1 invoice. Idagdag ang mga salitang pula sa Tela o Kulay sa ibaba.'],
+[/재단 등록된 송장 (\d+)건 모두 인식했습니다\./,'Nakilala lahat ng $1 invoice.'],[/\/ 미등록/g,'/ Hindi kilala'],[/^미등록 \//,'Hindi kilala /'],[/\/ 미확인/g,'/ Hindi kilala']];
+var ATL={'작업 날짜':'Petsa ng trabaho','비고':'Tala','재단 완료':'Tapos na','공장 이름':'Factory name','원단 검색':'Hanapin ang tela','색상 검색':'Hanapin ang kulay','거래처 표현 추가 후 Enter':'Magdagdag ng salita, tapos Enter','사이즈 추가 후 Enter (예: 80x150)':'Magdagdag ng sukat, tapos Enter (hal. 80x150)','상품명을 붙여 넣어 보세요. 예: ★다우니 150x200 플레인 데님 블루':'I-paste ang product name, hal. ★다우니 150x200 플레인 데님 블루'};
+var DIC={en:[EN,REN,AEN],tl:[TL,RTL,ATL]};
 var SZ=[[/타원/g,'Oval'],[/반원/g,'Half-round'],[/원형/g,'Round'],[/라운드/g,'Rounded'],[/코너/g,'Corner']];
-var A={'작업 날짜':'Work date','비고':'Note','재단 완료':'Cut done','공장 이름':'Factory name','원단 검색':'Search fabric','색상 검색':'Search color','거래처 표현 추가 후 Enter':'Add client word, then Enter','사이즈 추가 후 Enter (예: 80x150)':'Add size, then Enter (e.g. 80x150)','상품명을 붙여 넣어 보세요. 예: ★다우니 150x200 플레인 데님 블루':'Paste a product name, e.g. ★다우니 150x200 플레인 데님 블루'};
+var AEN={'작업 날짜':'Work date','비고':'Note','재단 완료':'Cut done','공장 이름':'Factory name','원단 검색':'Search fabric','색상 검색':'Search color','거래처 표현 추가 후 Enter':'Add client word, then Enter','사이즈 추가 후 Enter (예: 80x150)':'Add size, then Enter (e.g. 80x150)','상품명을 붙여 넣어 보세요. 예: ★다우니 150x200 플레인 데님 블루':'Paste a product name, e.g. ★다우니 150x200 플레인 데님 블루'};
 var L='ko';try{L=localStorage.getItem('lang')||((navigator.language||'').indexOf('ko')===0?'ko':'en')}catch(e){}
 var busy=false;
-function trText(t,p){var k=t.trim();if(!k)return t;if(E[k])return t.replace(k,E[k]);var o=t;for(var i=0;i<R.length;i++)o=o.replace(R[i][0],R[i][1]);
+function trText(t,p){var d=DIC[L];if(!d)return t;var E=d[0],R=d[1];var k=t.trim();if(!k)return t;if(E[k])return t.replace(k,E[k]);var o=t;for(var i=0;i<R.length;i++)o=o.replace(R[i][0],R[i][1]);
  if(p&&p.closest&&p.closest('td.s,.chip,.ri,.it,#lS'))for(var j=0;j<SZ.length;j++)o=o.replace(SZ[j][0],SZ[j][1]);return o}
 function run(root){busy=true;try{var w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,null),n;
  while(n=w.nextNode()){var p=n.parentNode;if(!p||p.closest&&p.closest('script,style,textarea,#tryOut .chip ~ x'))continue;
-  if(n.__out!==n.nodeValue){n.__ko=n.nodeValue}var v=L==='en'?trText(n.__ko,p):n.__ko;if(n.nodeValue!==v)n.nodeValue=v;n.__out=v}
+  if(n.__out!==n.nodeValue){n.__ko=n.nodeValue}var v=L!=='ko'?trText(n.__ko,p):n.__ko;if(n.nodeValue!==v)n.nodeValue=v;n.__out=v}
  (root&&root.querySelectorAll?root:document).querySelectorAll('[placeholder],[aria-label]').forEach(function(el){['placeholder','aria-label'].forEach(function(a){var c=el.getAttribute(a);if(c==null)return;
-  if(el['__o'+a]!==c)el['__k'+a]=c;var v=L==='en'&&A[el['__k'+a]]?A[el['__k'+a]]:el['__k'+a];if(c!==v)el.setAttribute(a,v);el['__o'+a]=v})});
- document.documentElement.lang=L;document.title=L==='en'?'Cutting Board · Dream':'재단 집계 · 드림산업';var b=document.getElementById('langBtn');if(b)b.textContent=L==='en'?'한국어':'English'}finally{busy=false}}
+  if(el['__o'+a]!==c)el['__k'+a]=c;var A=DIC[L]&&DIC[L][2];var v=A&&A[el['__k'+a]]?A[el['__k'+a]]:el['__k'+a];if(c!==v)el.setAttribute(a,v);el['__o'+a]=v})});
+ document.documentElement.lang=L;document.title=L==='en'?'Cutting Board · Dream':L==='tl'?'Listahan ng Gupit · Dream':'재단 집계 · 드림산업';var b=document.getElementById('langBtn');if(b)b.textContent=L==='ko'?'English':L==='en'?'Tagalog':'한국어'}finally{busy=false}}
 var b=document.createElement('button');b.id='langBtn';b.type='button';b.className='btn sm ghost';var rl=document.getElementById('reload');rl.parentNode.insertBefore(b,rl);
-b.onclick=function(){L=L==='en'?'ko':'en';try{localStorage.setItem('lang',L)}catch(e){}run()};
+b.onclick=function(){L=L==='ko'?'en':L==='en'?'tl':'ko';try{localStorage.setItem('lang',L)}catch(e){}run()};
 var q=false;new MutationObserver(function(){if(busy||q)return;q=true;requestAnimationFrame(function(){q=false;run()})}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label']});
 run();
 })();
