@@ -20,7 +20,7 @@ button,input{font:inherit;font-size:16px;border-radius:4px}
 #lv{position:relative;margin-top:14px;background:#000;border-radius:6px;overflow:hidden}
 #vid{display:block;width:100%;height:52vh;min-height:300px;object-fit:cover}
 #lv .guide{position:absolute;left:7%;right:7%;top:30%;bottom:30%;border:3px solid #ffe600;border-radius:8px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35);transition:border-color .15s}
-#lv.hit .guide{border-color:#2ecc71;border-width:5px}
+#lv.hit .guide{border-color:#2ecc71;border-width:5px}#lv.dup .guide{border-color:#ff3b30;border-width:5px}
 #lv .bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;background:rgba(0,0,0,.6);color:#fff;font-size:15px}
 #lv .bar button{min-height:44px;padding:0 16px;border:0;background:#fff;color:#111;font-weight:700}
 #fb{margin-top:12px;padding:12px 14px;border-left:6px solid #cfcfca;background:#f4f4f1;font-size:17px;min-height:58px}
@@ -57,14 +57,14 @@ var K='';try{var m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){K=m[1];localSto
 if(!K){$('#nokey').hidden=false;$('#app').hidden=true;return}
 var log=[],n=0,queue=[],busy=false;
 function call(api,inv){return fetch(API+'?api='+api+'&k='+encodeURIComponent(K)+'&inv='+encodeURIComponent(inv)).then(function(r){return r.json()})}
-function beep(ok){try{if(navigator.vibrate)navigator.vibrate(ok?90:[70,60,70]);actx=actx||new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?1250:280;g.gain.value=.18;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.12:.35))}catch(e){}}
+function beep(ok){try{if(navigator.vibrate)navigator.vibrate(ok?120:[200,100,200]);actx=actx||new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=ok?1500:330;g.gain.value=.6;if(actx.state==='suspended')actx.resume();o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.15:.5))}catch(e){}}
 var actx=null;
 function drawLog(){$('#log').innerHTML=log.length?log.slice(0,60).map(function(x,i){return '<li><span class="t">'+esc(x.time.slice(11))+'</span><span class="who"><b>'+esc(x.recv)+'</b> · '+esc(x.client)+'<span>'+esc(x.inv)+' · '+esc(x.name)+'</span></span>'+(x.undone?'<span class="note">취소됨</span>':'<button data-un="'+i+'">취소</button>')+'</li>'}).join(''):'<li class="note">아직 없습니다.</li>'}
 $('#log').addEventListener('click',function(e){var i=e.target.dataset.un;if(i==null)return;var x=log[+i];e.target.disabled=true;call('unship',x.inv).then(function(){x.undone=true;n--;$('#n').textContent=n;drawLog()},function(){e.target.disabled=false})});
 function next(){if(busy||!queue.length)return;busy=true;var inv=queue.shift(),fb=$('#fb');
  call('ship',inv).then(function(r){busy=false;
   if(r.status==='ok'){fb.className='ok';fb.innerHTML='<b>✔ 출고완료</b> '+esc(r.recv)+' · '+esc(r.client)+'<br><span class="note">'+esc(r.name)+'</span>';log.unshift(r);n++;$('#n').textContent=n;drawLog();beep(true)}
-  else if(r.status==='dup'){fb.className='bad';fb.innerHTML='<b>⚠ 이미 출고완료</b> '+esc(r.recv)+' · '+esc(r.client)+' ('+esc(r.time)+')';beep(false)}
+  else if(r.status==='dup'){fb.className='bad';fb.innerHTML='<b>⚠ 중복 · 이미 출고완료</b> '+esc(r.recv)+' · '+esc(r.client)+' ('+esc(r.time)+')';beep(false)}
   else if(r.status==='notfound'){fb.className='bad';fb.innerHTML='<b>❌ '+esc(r.inv)+'</b><br>등록된 송장이 아닙니다. 송장 파일을 먼저 올렸는지 확인해 주세요.';beep(false)}
   else{fb.className='bad';fb.innerHTML='<b>처리하지 못했습니다.</b> '+esc(r.message||'');beep(false)}
   next()},function(){busy=false;fb.className='bad';fb.innerHTML='<b>인터넷 연결을 확인해 주세요.</b> '+esc(inv)+' 다시 찍어 주세요.';beep(false);next()})}
@@ -80,7 +80,9 @@ var stream=null,timer=null,det=null,busyF=false,cri=0,seen={},lastCode='',lastAt
 var CR=[[.2,.8,.32,.68],[.08,.92,.3,.7],[.3,.7,.38,.62],[0,1,.22,.78],[.15,.85,.42,.58],[.25,.75,.25,.75]];
 function liveZx(v){var w=v.videoWidth,h=v.videoHeight;if(!w)return'';var base=canvasOf(v,w,h,false,1280);for(var k=0;k<3;k++){var r=CR[cri++%CR.length];var d=digitsOf([zx(crop(base,r[0],r[1],r[2],r[3]))]);if(d)return d}
  if(cri%4===0){var rb=canvasOf(v,w,h,true,1280);var d2=digitsOf([zx(crop(rb,.1,.9,.25,.75))]);if(d2)return d2}return''}
-function got(d){var now=Date.now();if(d===lastCode&&now-lastAt<4000)return;lastCode=d;lastAt=now;if(seen[d])return;seen[d]=1;var lv=$('#lv');lv.className='hit';setTimeout(function(){lv.className=''},450);add(d)}
+function got(d){var now=Date.now();if(d===lastCode&&now-lastAt<2500){lastAt=now;return}lastCode=d;lastAt=now;
+ if(seen[d]){var fb=$('#fb');fb.className='bad';fb.innerHTML='<b>⚠ 중복 · 이미 찍은 송장</b><br>'+esc(d)+' 은(는) 방금 출고완료 처리했습니다.';var lv=$('#lv');lv.className='dup';setTimeout(function(){lv.className=''},600);beep(false);return}
+ seen[d]=1;var lv2=$('#lv');lv2.className='hit';setTimeout(function(){lv2.className=''},450);add(d)}
 function tick(){if(!stream||busyF)return;var v=$('#vid');if(v.readyState<2)return;busyF=true;
  var fin=function(d){busyF=false;if(d)got(d)};
  if(det){det.detect(v).then(function(rs){fin(digitsOf(rs.map(function(x){return x.rawValue})))},function(){fin(liveZx(v))});return}
