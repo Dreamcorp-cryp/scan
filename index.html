@@ -81,7 +81,7 @@ function applyLang(){document.documentElement.lang=L;var h=document.querySelecto
 $('#lang').addEventListener('click',function(){L=L==='ko'?'en':L==='en'?'tl':'ko';try{localStorage.setItem('lang',L)}catch(e){}applyLang()});
 applyLang();
 // 관리자 코드: 주소의 #k=... 에서 읽고 이 휴대폰에 기억 (서버로 전송되지 않음)
-var K='';try{var m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){K=m[1];localStorage.setItem('ck',K);history.replaceState(null,'',location.pathname)}else K=localStorage.getItem('ck')||''}catch(e){}
+var K='';try{var m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){K=m[1];localStorage.setItem('ck',K)}else{K=localStorage.getItem('ck')||'';if(K)history.replaceState(null,'',location.pathname+location.search+'#k='+K)}}catch(e){}
 if(!K){$('#nokey').hidden=false;$('#app').hidden=true;return}
 var log=[],n=0,queue=[],busy=false;window._logReady=1;
 function call(api,inv){return fetch(API+'?api='+api+'&k='+encodeURIComponent(K)+'&inv='+encodeURIComponent(inv)).then(function(r){return r.json()})}
