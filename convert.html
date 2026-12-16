@@ -10,10 +10,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 header{border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:18px}
 h1{font-size:clamp(26px,4vw,36px);margin:0;line-height:1.1}
 .sub{color:var(--mut);font-size:14px;margin:6px 0 0}
-.drop{border:3px dashed var(--ink);background:var(--y);color:#111;padding:28px 18px;text-align:center;font-size:18px;font-weight:700;cursor:pointer;border-radius:3px}
+.drop{display:block;margin-top:6px;border:3px dashed var(--ink);background:var(--y);color:#111;padding:28px 18px;text-align:center;font-size:18px;font-weight:700;cursor:pointer;border-radius:3px}
 .drop.on{outline:4px solid var(--ink)}
-.opt{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:14px 0}
-.opt label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opt{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-start;margin:18px 0 10px;padding:12px 14px;background:var(--pl)}.opt>b{width:100%}
+.opt label{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;cursor:pointer}.opt label .note{grid-column:2}
 .btn{font:inherit;font-size:15px;min-height:42px;padding:0 16px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:2px}
 .btn.ghost{background:var(--bg);color:var(--ink)}
 .file{margin-top:22px;border-top:1px solid var(--ln);padding-top:14px}
