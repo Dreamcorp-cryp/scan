@@ -10,10 +10,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 header{border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:18px}
 h1{font-size:clamp(26px,4vw,36px);margin:0;line-height:1.1}
 .sub{color:var(--mut);font-size:14px;margin:6px 0 0}
-.drop{display:block;margin-top:6px;border:3px dashed var(--ink);background:var(--y);color:#111;padding:28px 18px;text-align:center;font-size:18px;font-weight:700;cursor:pointer;border-radius:3px}
+.drop{border:3px dashed var(--ink);background:var(--y);color:#111;padding:28px 18px;text-align:center;font-size:18px;font-weight:700;cursor:pointer;border-radius:3px}
 .drop.on{outline:4px solid var(--ink)}
-.opt{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-start;margin:18px 0 10px;padding:12px 14px;background:var(--pl)}.opt>b{width:100%}
-.opt label{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;cursor:pointer}.opt label .note{grid-column:2}
+.opt{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:14px 0}
+.opt label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .btn{font:inherit;font-size:15px;min-height:42px;padding:0 16px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:2px}
 .btn.ghost{background:var(--bg);color:var(--ink)}
 .file{margin-top:22px;border-top:1px solid var(--ln);padding-top:14px}
@@ -28,12 +28,12 @@ td.new{font-weight:600}tr.warn td{background:light-dark(#fff6c2,#3a3510)}
 #msg{min-height:1.5em;color:var(--mut)}
 #nokey{background:var(--pl);padding:14px;margin-bottom:14px}
 </style></head><body><div class="band">
-<header><h1>송장 품명 변환</h1><p class="sub">롯데택배에 올리기 전에, 품명 앞에 우리 표기 [원단/색상/사이즈]를 붙입니다. 파일은 이 컴퓨터 안에서만 바뀌고 어디에도 올라가지 않아요.</p></header>
+<header><h1>송장 품명 변환</h1><p class="sub">롯데택배에 올리기 전에, 품명 앞에 드림산업 표기 [원단/색상/사이즈]를 붙입니다. 파일은 이 컴퓨터 안에서만 바뀌고 어디에도 올라가지 않아요.</p></header>
 <div id="nokey" hidden><b>관리자 링크로 열어 주세요.</b> 주소 끝에 #k=… 가 붙은 링크로 한 번 열면 이 기기가 기억합니다.</div>
 <label class="drop" id="drop" tabindex="0">발주서 엑셀 파일을 여기로 끌어 놓거나 눌러서 고르세요 (여러 개 가능)<input type="file" id="fi" accept=".xlsx,.xls,.csv" multiple hidden></label>
 <div class="opt"><b>품명 표기</b>
-<label><input type="radio" name="mode" value="both" checked> 우리 표기 + 업체 표기 <span class="note">[다우니/브릭/150x225 타원] ●/다우니/브릭/타원형…</span></label>
-<label><input type="radio" name="mode" value="ours"> 우리 표기만 <span class="note">다우니/브릭/150x225 타원</span></label></div>
+<label><input type="radio" name="mode" value="both" checked> 드림산업 표기 + 업체 표기 <span class="note">[다우니/브릭/150x225 타원] ●/다우니/브릭/타원형…</span></label>
+<label><input type="radio" name="mode" value="ours"> 드림산업 표기만 <span class="note">다우니/브릭/150x225 타원</span></label></div>
 <p id="msg">변환 설정 불러오는 중…</p>
 <div id="out"></div>
 </div>
