@@ -247,6 +247,7 @@ function renderUnk(){const n=Object.values(scans);if(!n.length){$('#unk').textCo
 function renderAll(){renderSum();renderShip();renderUnk()}
 function applyDict(d){const next={fabrics:(d.fabrics||[]).map(f=>({name:String(f.name||''),aliases:(f.aliases||[]).map(String),noColor:!!f.noColor,colors:(f.colors||[]).map(c=>({name:String(c.name||''),aliases:(c.aliases||[]).map(String)}))})),colors:(d.colors||[]).map(c=>({name:String(c.name||''),aliases:(c.aliases||[]).map(String)})),sizes:(d.sizes||[]).map(String),exclude:(d.exclude||[]).map(String),rules:(d.rules||[]).map(r=>({fabric:String(r.fabric||''),keep:(r.keep||[]).map(String),to:String(r.to||'')}))};
  saved=JSON.stringify(next);if(!dirty){dict=JSON.parse(saved);reindex();if(!$('#t-set').hidden)renderSet();tryParse()}}
+{const tm=location.hash.match(/tab=(\w+)/);if(tm){const tb=document.querySelector('nav [data-t="'+tm[1]+'"]');tb&&tb.click()}}
 if(!K){$('#nokey').hidden=false;$('#conn').textContent='관리자 코드가 없습니다.'}else{reload();setInterval(()=>{if(!document.hidden&&!dirty&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.note!=null))reload()},30000)}
 }
 </script><script>
