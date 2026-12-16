@@ -28,7 +28,7 @@ td.new{font-weight:600}tr.warn td{background:light-dark(#fff6c2,#3a3510)}
 #msg{min-height:1.5em;color:var(--mut)}
 #nokey{background:var(--pl);padding:14px;margin-bottom:14px}
 </style></head><body><div class="band">
-<header><h1>송장 품명 변환</h1><p class="sub">롯데택배에 올리기 전에, 품명 앞에 드림산업 표기 [원단/색상/사이즈]를 붙입니다. 파일은 이 컴퓨터 안에서만 바뀌고 어디에도 올라가지 않아요.</p></header>
+<header><h1>송장 품명 변환</h1><p class="sub">롯데택배에 올리기 전에, 품명 앞에 드림산업 표기 [원단/색상/사이즈]를 붙입니다. 파일은 이 컴퓨터 안에서만 바뀌고 어디에도 올라가지 않아요.</p><p style="margin:12px 0 0"><a class="btn ghost" id="setlink" href="board.html#tab=set" target="_blank" style="display:inline-flex;align-items:center;text-decoration:none">원단·색상 설정 열기 (새 원단 추가)</a> <span class="note">설정을 바꾸고 저장한 뒤, 이 화면을 새로고침하면 바로 반영돼요.</span></p></header>
 <div id="nokey" hidden><b>관리자 링크로 열어 주세요.</b> 주소 끝에 #k=… 가 붙은 링크로 한 번 열면 이 기기가 기억합니다.</div>
 <label class="drop" id="drop" tabindex="0">발주서 엑셀 파일을 여기로 끌어 놓거나 눌러서 고르세요 (여러 개 가능)<input type="file" id="fi" accept=".xlsx,.xls,.csv" multiple hidden></label>
 <div class="opt"><b>품명 표기</b>
@@ -69,6 +69,7 @@ const API='https://script.google.com/macros/s/AKfycbwnFu2tkRlCeb4ANguPvokO5lQONG
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let K='';try{const m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){K=m[1];localStorage.setItem('ck',K)}else{K=localStorage.getItem('ck')||'';if(K)history.replaceState(null,'',location.pathname+location.search+'#k='+K)}}catch(e){}
+try{if(K)document.getElementById('setlink').href='board.html#k='+K+'&tab=set'}catch(e){}
 let dict=null,FI=[],CI=[],FC={},NC=new Set();
 const byClient=(items,b)=>{const R=dict.rules||[];if(!R.length)return items;const bb=norm(b||'').toLowerCase();return items.map(it=>{const r=R.find(r=>r.fabric===it.fabric);if(!r||!r.to||(r.keep||[]).some(k=>{k=norm(k).toLowerCase();return k&&bb.includes(k)}))return it;const t=dict.fabrics.find(f=>f.name===r.to);let c=it.color;if(t&&c&&c!=='-'&&c!=='미등록'){const m=(t.colors||[]).find(x=>norm(x.name)===norm(c)||(x.aliases||[]).some(a=>norm(a.split('=')[0])===norm(c)));if(m)c=m.name}return Object.assign({},it,{fabric:r.to,color:c})})};
 const parse=(n,b)=>byClient(markEx(n,parseName(n,FI,CI,NC,FC),dict.exclude),b);
