@@ -28,7 +28,7 @@ td.new{font-weight:600}tr.warn td{background:light-dark(#fff6c2,#3a3510)}
 #msg{min-height:1.5em;color:var(--mut)}
 #nokey{background:var(--pl);padding:14px;margin-bottom:14px}
 </style></head><body><div class="band">
-<header><h1>송장 품명 변환</h1><p class="sub">롯데택배에 올리기 전에, 반품 줄을 빼고, 같은 주소는 합포장하고, 여러 장은 N매를 붙이고, 품명 앞에 드림산업 표기 [원단/색상/사이즈]를 붙여 품명 순으로 정렬합니다. 파일은 이 컴퓨터 안에서만 바뀌고 어디에도 올라가지 않아요.</p><p style="margin:12px 0 0"><a class="btn ghost" id="setlink" href="board.html#tab=set" target="_blank" style="display:inline-flex;align-items:center;text-decoration:none">원단·색상 설정 열기 (새 원단 추가)</a> <span class="note">설정을 바꾸고 저장한 뒤, 이 화면을 새로고침하면 바로 반영돼요.</span></p></header>
+<header><h1>송장 품명 변환</h1><p class="sub">롯데택배에 올리기 전에, 반품 줄을 빼고, 같은 주소는 합포장하고, 여러 장은 N매를 붙이고 수량은 1로 맞추고, 품명 앞에 드림산업 표기 [원단/색상/사이즈]를 붙여 품명 순으로 정렬합니다. 파일은 이 컴퓨터 안에서만 바뀌고 어디에도 올라가지 않아요.</p><p style="margin:12px 0 0"><a class="btn ghost" id="setlink" href="board.html#tab=set" target="_blank" style="display:inline-flex;align-items:center;text-decoration:none">원단·색상 설정 열기 (새 원단 추가)</a> <span class="note">설정을 바꾸고 저장한 뒤, 이 화면을 새로고침하면 바로 반영돼요.</span></p></header>
 <div id="nokey" hidden><b>관리자 링크로 열어 주세요.</b> 주소 끝에 #k=… 가 붙은 링크로 한 번 열면 이 기기가 기억합니다.</div>
 <label class="drop" id="drop" tabindex="0">발주서 엑셀 파일을 여기로 끌어 놓거나 눌러서 고르세요 (여러 개 가능)<input type="file" id="fi" accept=".xlsx,.xls,.csv" multiple hidden></label>
 <div class="opt"><b>품명 표기</b>
@@ -90,9 +90,10 @@ function findCols(ws,fname){const ref=XLSX.utils.decode_range(ws['!ref']);let hr
 function labelOf(it){const p=[it.fabric==='미등록'?'?':it.fabric];if(it.color&&it.color!=='-')p.push(it.color==='미등록'?'?':it.color);p.push(it.size==='미확인'?'?':it.size);return p.join('/')+(it.qty>1?' '+it.qty+'매':'')}
 const QTYH=['수량','주문수량'],ORDH=['주문번호','상품주문번호','주문 번호'],WAYH=['운송장번호','송장번호','운송장'];
 function hcol(ws,hr,ref,names){for(let c=ref.s.c;c<=ref.e.c;c++){const v=norm(cellText(ws[XLSX.utils.encode_cell({r:hr,c})]));if(v&&names.some(h=>v===norm(h)))return c}return -1}
-const SZ_RE=/(\d{2,3}\s*(?:cm)?\s*[x×X*＊]\s*\d{2,3}\s*(?:cm)?|원형\s*\d{2,3}\s*(?:cm)?)/g;
+const SZ_RE=/(\d{2,3}\s*(?:cm)?\s*[x×X*＊]\s*\d{2,3}\s*(?:cm)?|원형\s*\d{2,3}(?!\d)(?!\s*(?:cm)?\s*[x×X*＊])\s*(?:cm)?)/g;
 function addMae(name){const m=name.match(/(?:^|[^\d])(\d{1,2})\s*(?:장|매|개)/);if(!m)return null;const n=+m[1];if(n<2)return null;if(new RegExp('(^|[^\\d])'+n+'\\s*매').test(name.slice(0,name.indexOf(m[0])))||/(^|\/)\d{1,2}매/.test(name))return null;
- let end=-1,mm;SZ_RE.lastIndex=0;while((mm=SZ_RE.exec(name)))end=mm.index+mm[0].length;
+ return insMae(name,n)}
+function insMae(name,n){let end=-1,mm;SZ_RE.lastIndex=0;while((mm=SZ_RE.exec(name)))end=mm.index+mm[0].length;
  if(end<0)return name+'/'+n+'매';if(name[end]==='/')return name.slice(0,end+1)+n+'매'+name.slice(end+1);return name.slice(0,end)+'/'+n+'매'+name.slice(end)}
 function convert(f){const C=f.cols,{hr,nc,bc,brandFixed,ref}=C,W=ref.e.c-ref.s.c+1;
  const clone=row=>row.map(c=>c?Object.assign({},c):null);const txt=c=>c==null||c.v==null?'':String(c.v).trim();
@@ -101,11 +102,13 @@ function convert(f){const C=f.cols,{hr,nc,bc,brandFixed,ref}=C,W=ref.e.c-ref.s.c
  for(const g of f.grid){const row=clone(g.cells);const nm=txt(at(row,nc));if(!nm){filler.push(row);continue}
   const q=C.qc>=0?parseFloat(txt(at(row,C.qc))):NaN;if(q<0){returns.push({r:g.r,nm});continue}
   data.push({row,r:[g.r],names:[nm],mae:false})}
- for(const d of data){const nn=addMae(d.names[0]);if(nn){d.names[0]=nn;d.mae=true}}
+ for(const d of data){const nn=addMae(d.names[0]);if(nn){d.names[0]=nn;d.mae=true}
+  if(C.qc>=0){const q=parseInt(txt(at(d.row,C.qc)),10);if(q>1&&!/(^|[^\d])\d{1,2}\s*(장|매|개)/.test(d.names[0])){d.names[0]=insMae(d.names[0],q);d.mae=true}
+   if(txt(at(d.row,C.qc))!=='')d.row[C.qc-ref.s.c]={t:'n',v:1}}}
  const skip=new Set([nc,C.qc,C.oc,C.wc]);const groups=new Map(),out=[];
  for(const d of data){const key=d.row.map((c,i)=>skip.has(i+ref.s.c)?'':txt(c)).join('\u0001');const g=groups.get(key);
   if(g){g.names.push(...d.names);g.r.push(...d.r);g.mae=g.mae||d.mae}else{groups.set(key,d);out.push(d)}}
- for(const d of out){const nm=d.names.join(', ');if(d.r.length>1&&C.qc>=0){d.row[C.qc-ref.s.c]={t:'n',v:1}}
+ for(const d of out){const nm=d.names.join(', ');
   const brand=bc>=0?txt(at(d.row,bc)):brandFixed;const its=parse(nm,brand).filter(i=>!i.excluded);const known=its.filter(i=>i.fabric!=='미등록');
   d.bad=!known.length||its.some(i=>i.fabric==='미등록'||i.color==='미등록'||i.size==='미확인');d.none=!known.length;d.orig=nm;
   let nv=nm;if(known.length){const lab=its.map(labelOf).join(' + ');nv=mode()==='ours'&&!d.bad?lab:'['+lab+'] '+nm}
