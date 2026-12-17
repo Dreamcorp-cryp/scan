@@ -189,10 +189,10 @@ function agAdd(code){var fb=$('#fb');if(!AG.id){fb.className='bad';fb.innerHTML=
  var nm=agName(code);fb.className='ok';fb.innerHTML='<b>+'+qty+'</b> '+(nm?esc(nm):'<span class="unk">'+t('agUnk')+'</span> '+esc(code))+(AG.how==='box'?' <span class="note">('+t('agBoxN',qty)+')</span>':'')+'<br><span class="note">'+t('agCode',AG.tot[code])+'</span>'+(nm?'':' <button type="button" class="mini" data-reg="'+esc(code)+'">'+t('agReg')+'</button>');
  beep(true);var cs=AG.open.filter(function(s){return s.id===AG.id})[0];var e={mode:'agg',inv:code,recv:'+'+qty+' '+(nm||code),client:cs?cs.client:'',name:AG.how==='box'?t('agBoxN',qty):t('agOne'),time:new Date(Date.now()+9*3600e3).toISOString().replace('T',' ').slice(0,16),qty:qty,id:AG.id};log.unshift(e);n++;$('#n').textContent=n;drawLog();
  AG.q.push({id:AG.id,code:code,qty:qty,how:AG.how==='box'?'박스':'낱개',e:e});agNext()}
-function agNext(){if(AG.busy||!AG.q.length)return;AG.busy=true;var x=AG.q[0];
- post({api:'aggscan',id:x.id,code:x.code,qty:x.qty,how:x.how,dev:DEV}).then(function(r){AG.busy=false;
-  if(r.status==='ok'){AG.q.shift();if(x.id===AG.id&&!AG.q.length){AG.tot=r.totals||AG.tot;agDraw()}}
-  else{AG.q.shift();x.e.undone=true;n--;$('#n').textContent=n;drawLog();if(x.id===AG.id){AG.tot[x.code]=(AG.tot[x.code]||0)-x.qty;agDraw()}var fb=$('#fb');fb.className='bad';fb.innerHTML='<b>'+t('err')+'</b> '+esc(r.message||'');beep(false);if(r.status==='closed')agLoad()}
+function agNext(){if(AG.busy||!AG.q.length)return;AG.busy=true;var id=AG.q[0].id,b=[];for(var i=0;i<AG.q.length&&b.length<50;i++)if(AG.q[i].id===id)b.push(AG.q[i]);
+ post({api:'aggscan',id:id,items:b.map(function(x){return{code:x.code,qty:x.qty,how:x.how}}),dev:DEV}).then(function(r){AG.busy=false;AG.q=AG.q.filter(function(x){return b.indexOf(x)<0});
+  if(r.status==='ok'){if(id===AG.id&&!AG.q.length){AG.tot=r.totals||AG.tot;agDraw()}}
+  else{b.forEach(function(x){x.e.undone=true;n--;if(id===AG.id)AG.tot[x.code]=(AG.tot[x.code]||0)-x.qty});$('#n').textContent=n;drawLog();agDraw();var fb=$('#fb');fb.className='bad';fb.innerHTML='<b>'+t('err')+'</b> '+esc(r.message||'');beep(false);if(r.status==='closed')agLoad()}
   agNext()},function(){AG.busy=false;var fb=$('#fb');fb.className='bad';fb.innerHTML='<b>'+t('net')+'</b> '+t('agRetry');setTimeout(agNext,3000)})}
 function agUndo(x){if(x.id===AG.id){AG.tot[x.inv]=(AG.tot[x.inv]||0)-x.qty;agDraw()}return post({api:'aggscan',id:x.id,code:x.inv,qty:-x.qty,how:'취소',dev:DEV}).then(function(r){if(r.status!=='ok')throw 0;if(x.id===AG.id){AG.tot=r.totals||AG.tot;agDraw()}},function(e){if(x.id===AG.id){AG.tot[x.inv]=(AG.tot[x.inv]||0)+x.qty;agDraw()}throw e})}
 function agSetBox(v){v=Math.max(1,Math.min(999,v|0));var c=AG.last;if(!c){AG.defBox=v;try{localStorage.setItem('agBox',v)}catch(e){}agDraw();return}
