@@ -119,7 +119,7 @@ function bestColor(str,idx){for(const [k,n] of idx){if(str.includes(k))return n}
 function markEx(raw,items,ex){if(!ex||!ex.length)return items;const s=norm(raw);if(!ex.some(e=>{const k=norm(e);return k&&s.includes(k)}))return items;return items.map(i=>i.fabric==='미등록'||i.size==='미확인'?Object.assign({},i,{excluded:true}):i)}
 function bestColorK(str,idx){for(const e of idx){if(str.includes(e[0]))return e}return null}
 function colorTypo(raw,k,fIdx){if(!k)return false;const low=String(raw||'').toLowerCase();const re=new RegExp([...k].map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*'),'g');let m,any=false;while((m=re.exec(low))){any=true;if(!m[0].length){re.lastIndex++;continue}let j=m.index-1;while(j>=0&&/[-_]/.test(low[j]))j--;const c=j>=0?low[j]:'';if(!c||!/[가-힣a-z]/.test(c))return false;const pre=norm(low.slice(0,j+1));if(fIdx.some(f=>pre.endsWith(f[0])))return false}return any}
-const SIZE_RE=/(\d{2,3})(?:cm)?x(\d{2,3})(?:cm)?|(?<!타)원형(\d{2,3})(?![\dx])|(\d{2,3})(?:cm)?ø|(\d{2,3})\(코너\)/g;
+const SIZE_RE=/(?<![\d.])(\d{2,3}(?:\.\d{1,2})?)(?:cm)?x(\d{2,3}(?:\.\d{1,2})?)(?!\d)(?:cm)?|(?<!타)원형(\d{2,3}(?:\.\d{1,2})?)(?![\dx])|(?<![\d.])(\d{2,3}(?:\.\d{1,2})?)(?:cm)?ø|(?<![\d.])(\d{2,3}(?:\.\d{1,2})?)\(코너\)/g;
 function shapeOf(s){if(/반원/.test(s))return'반원';if(/타원/.test(s))return'타원';if(/라운드/.test(s))return'라운드';return''}
 function sizesIn(s){const r=[];let m;SIZE_RE.lastIndex=0;while((m=SIZE_RE.exec(s))){let label;if(m[1]){let a=+m[1],b=+m[2];if(a>b)[a,b]=[b,a];label=a+'x'+b}else if(m[3]||m[4])label='원형 '+(m[3]||m[4]);else label='코너 '+m[5];r.push({pos:m.index,end:m.index+m[0].length,label,circ:!m[1]})}return r}
 function buildFC(fabs,cIdx){const o={};for(const f of fabs||[])if(f&&f.colors&&f.colors.length)o[f.name]=buildIndex(f.colors).concat(cIdx).sort((x,y)=>y[0].length-x[0].length);return o}
@@ -181,7 +181,7 @@ function usePreset(p){const n=new Date();n.setHours(12,0,0,0);let f=new Date(n),
  else if(p==='lmonth'){f=new Date(n.getFullYear(),n.getMonth()-1,1,12);t=new Date(n.getFullYear(),n.getMonth(),0,12)}
  else if(p==='d30')f.setDate(n.getDate()-29);
  $('#uFrom').value=uYmd(f);$('#uTo').value=uYmd(t);loadUse()}
-const lenOf=sz=>{const s=String(sz||'');let m=s.match(/(\d+)\s*x\s*(\d+)/);if(m)return Math.max(+m[1],+m[2]);m=s.match(/(\d+)/);return m?+m[1]:null};
+const lenOf=sz=>{const s=String(sz||'');let m=s.match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)/);if(m)return Math.max(+m[1],+m[2]);m=s.match(/(\d+(?:\.\d+)?)/);return m?+m[1]:null};
 async function loadUse(){const f=$('#uFrom').value,t=$('#uTo').value;if(!f||!t||f>t){$('#uStat').textContent='기간을 확인해 주세요.';return}
  $('#uStat').textContent='불러오는 중…';try{const r=await fetch(API+'?api=usage&k='+encodeURIComponent(K)+'&from='+f+'&to='+t+'&t='+Date.now()).then(x=>x.json());if(r.status!=='ok')throw new Error(r.message||'');USE=r;renderUse()}catch(e){$('#uStat').textContent='불러오지 못했습니다. '+(e.message||'인터넷 연결을 확인해 주세요.')}}
 function useAgg(){const fab={};let unk=0,pcs=0;
