@@ -14,6 +14,7 @@ h1{font-size:clamp(26px,4vw,36px);margin:0;line-height:1.1}
 .drop.on{outline:4px solid var(--ink)}
 .opt{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-start;margin:18px 0 10px;padding:12px 14px;background:var(--pl)}.opt>b{width:100%}
 .opt label{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;cursor:pointer}.opt label .note{grid-column:2}
+#all{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0;padding:14px;border:2px solid var(--ink);background:#fffbe0}#all>div{flex:1 1 260px}#all .note{margin:0;flex-basis:100%}.btn.ghost{background:var(--bg);color:var(--ink)}
 .btn{font:inherit;font-size:15px;min-height:42px;padding:0 16px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:2px}
 .btn.ghost{background:var(--bg);color:var(--ink)}
 .file{margin-top:22px;border-top:1px solid var(--ln);padding-top:14px}
@@ -35,6 +36,7 @@ td.new{font-weight:600}tr.warn td{background:light-dark(#fff6c2,#3a3510)}
 <label><input type="radio" name="mode" value="both" checked> 드림산업 표기 + 업체 표기 <span class="note">[다우니/브릭/150x225 타원] ●/다우니/브릭/타원형…</span></label>
 <label><input type="radio" name="mode" value="ours"> 드림산업 표기만 <span class="note">다우니/브릭/150x225 타원</span></label></div>
 <p id="msg">변환 설정 불러오는 중…</p>
+<div id="all" hidden></div>
 <div id="out"></div>
 </div>
 <script>
@@ -78,7 +80,7 @@ const BRANDH=['송하인','송하인명','보내는분','보내는분성명','�
 const mode=()=>document.querySelector('input[name=mode]:checked').value;
 let FILES=[];
 async function loadDict(){if(!K){$('#nokey').hidden=false;$('#msg').textContent='';return}
- try{const r=await fetch(API+'?api=dict&k='+encodeURIComponent(K)+'&t='+Date.now()).then(r=>r.json());if(r.status!=='ok')throw new Error(r.message||'');dict=r.dict;FI=buildIndex(dict.fabrics);CI=buildIndex(dict.colors);FC=buildFC(dict.fabrics,CI);NC=new Set(dict.fabrics.filter(f=>f.noColor).map(f=>f.name));$('#msg').textContent='준비됐어요. 원단 '+dict.fabrics.length+'개 설정을 불러왔습니다.';FILES.forEach(render)}
+ try{const r=await fetch(API+'?api=dict&k='+encodeURIComponent(K)+'&t='+Date.now()).then(r=>r.json());if(r.status!=='ok')throw new Error(r.message||'');dict=r.dict;FI=buildIndex(dict.fabrics);CI=buildIndex(dict.colors);FC=buildFC(dict.fabrics,CI);NC=new Set(dict.fabrics.filter(f=>f.noColor).map(f=>f.name));$('#msg').textContent='준비됐어요. 원단 '+dict.fabrics.length+'개 설정을 불러왔습니다.';FILES.forEach(render);drawAll()}
  catch(e){$('#msg').textContent='변환 설정을 불러오지 못했습니다. 새로고침해 주세요.'}}
 function cellText(c){return c==null?'':String(c.w!=null&&c.t!=='s'?c.v:c.v)}
 function findCols(ws,fname){const ref=XLSX.utils.decode_range(ws['!ref']);let hr=ref.s.r,nc=-1,bc=-1;
@@ -126,10 +128,30 @@ function render(f){if(!dict)return;let el=document.getElementById('f'+f.id);if(!
  '<p><button class="btn" data-dl="'+f.id+'">변환된 엑셀 받기</button></p>'+
  (f.returns.length?'<p class="note">반품이라 뺀 줄: '+f.returns.map(x=>x.r+'행 '+esc(x.nm)).join(' · ')+'</p>':'')+
  '<table><thead><tr><th>원래 행</th><th>원래 품명</th><th>바뀐 품명</th></tr></thead><tbody>'+f.rows.map(x=>'<tr'+(x.bad?' class="warn"':'')+'><td>'+x.r.join(', ')+'</td><td>'+esc(x.orig)+'</td><td class="new">'+esc(x.nv)+(x.r.length>1?'<span class="tag" style="border-color:var(--ok);color:var(--ok)">합포장 '+x.r.length+'건</span>':'')+(x.mae?'<span class="tag" style="border-color:var(--ok);color:var(--ok)">N매 추가</span>':'')+(x.skip?'<span class="tag">라익디스 · 품명 그대로</span>':'')+(x.none?'<span class="tag">원단 못 읽음</span>':x.bad?'<span class="tag">일부 확인</span>':'')+'</td></tr>').join('')+'</tbody></table>'}
+// ---- 여러 파일 한 번에 합치기
+function hdrOf(f){const C=f.cols,ws=f.ws,ref=XLSX.utils.decode_range(ws['!ref']);const h=[];for(let c=ref.s.c;c<=ref.e.c;c++)h.push(norm(cellText(ws[XLSX.utils.encode_cell({r:C.hr,c})])));return {h,ref}}
+function mergeAll(){const fs=FILES.filter(f=>f.cols.nc>=0&&f.rows);if(!fs.length)return null;
+ const H0=hdrOf(fs[0]);const H=H0.h.slice();const L=[];const ws0=fs[0].ws;for(let c=H0.ref.s.c;c<=H0.ref.e.c;c++)L.push(ws0[XLSX.utils.encode_cell({r:fs[0].cols.hr,c})]||null);
+ let diff=false;const rows=[];let nci=fs[0].cols.nc-H0.ref.s.c;
+ for(const f of fs){const {h,ref}=hdrOf(f);const same=h.length===H.length&&h.every((x,i)=>x===H[i]);if(!same)diff=true;
+  const map=h.map((x,i)=>{if(same)return i;if(!x)return -1;let j=H.indexOf(x);if(j<0){H.push(x);L.push(f.ws[XLSX.utils.encode_cell({r:f.cols.hr,c:ref.s.c+i})]||null);j=H.length-1}return j});
+  const ncl=f.cols.nc-ref.s.c;
+  for(let r=f.cols.hr+1;r<=ref.e.r;r++){const nmC=f.ws[XLSX.utils.encode_cell({r,c:f.cols.nc})];if(!nmC||nmC.v==null||String(nmC.v).trim()==='')continue;
+   const row=new Array(H.length).fill(null);h.forEach((x,i)=>{const j=i===ncl?nci:map[i];if(j<0)return;const cell=f.ws[XLSX.utils.encode_cell({r,c:ref.s.c+i})];if(cell)row[j]=Object.assign({},cell)});rows.push(row)}}
+ rows.sort((a,b)=>String(a[nci]&&a[nci].v||'').localeCompare(String(b[nci]&&b[nci].v||''),'ko',{numeric:true}));
+ const ws={};const W=H.length;for(let c=0;c<W;c++){const hc=L[c];if(hc)ws[XLSX.utils.encode_cell({r:0,c})]=Object.assign({},hc)}
+ rows.forEach((row,i)=>row.forEach((cell,c)=>{if(cell)ws[XLSX.utils.encode_cell({r:i+1,c})]=cell}));
+ ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(1,rows.length),c:W-1}});if(fs[0].ws['!cols'])ws['!cols']=fs[0].ws['!cols'];
+ return {ws,n:rows.length,files:fs.length,diff}}
+function drawAll(){const el=$('#all');const fs=FILES.filter(f=>f.cols.nc>=0&&f.rows);if(fs.length<2){el.hidden=true;return}el.hidden=false;
+ const n=fs.reduce((a,f)=>a+f.rows.length,0);el.innerHTML='<div><b>파일 '+fs.length+'개 · 송장 '+n+'건</b> <span class="note">을 한 파일로 합쳐서 품명 순으로 정렬해요</span></div><button class="btn" id="dlall">전체 합쳐서 받기</button><button class="btn ghost" id="clrall">목록 비우기</button><p class="note" id="allmsg"></p>'}
+document.addEventListener('click',e=>{if(e.target.id==='dlall'){const m=mergeAll();if(!m)return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,m.ws,'송장');const d=new Date(Date.now()+9*3600e3).toISOString();XLSX.writeFile(wb,'송장_합본_'+d.slice(5,10).replace('-','')+'_'+d.slice(11,16).replace(':','')+'.xlsx');
+  $('#allmsg').textContent='파일 '+m.files+'개, 송장 '+m.n+'건을 합쳤어요.'+(m.diff?' 칸 구성이 다른 파일이 있어서 제목이 같은 칸끼리 맞춰 합쳤어요. 롯데택배에 올리기 전에 칸이 맞는지 한 번 봐 주세요.':'')}
+ if(e.target.id==='clrall'){FILES.length=0;$('#out').innerHTML='';drawAll()}});
 let seq=0;
 async function addFiles(list){for(const file of list){try{const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];
  const f={id:++seq,name:file.name,wb,ws};f.cols=findCols(ws,file.name);const C=f.cols;C.qc=hcol(ws,C.hr,C.ref,QTYH);C.oc=hcol(ws,C.hr,C.ref,ORDH);C.wc=hcol(ws,C.hr,C.ref,WAYH);f.grid=[];for(let r=C.hr+1;r<=C.ref.e.r;r++){const cells=[];for(let c=C.ref.s.c;c<=C.ref.e.c;c++){const x=ws[XLSX.utils.encode_cell({r,c})];cells.push(x?JSON.parse(JSON.stringify(x)):null)}f.grid.push({r:r+1,cells})}
- FILES.push(f);render(f)}catch(e){$('#msg').textContent=file.name+': 읽지 못했습니다 ('+e.message+')'}}}
+ FILES.push(f);render(f);drawAll()}catch(e){$('#msg').textContent=file.name+': 읽지 못했습니다 ('+e.message+')'}}}
 $('#fi').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 const dz=$('#drop');['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on')}));dz.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));
 document.querySelectorAll('input[name=mode]').forEach(x=>x.addEventListener('change',()=>FILES.forEach(render)));
