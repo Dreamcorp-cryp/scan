@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>야드 계산기 · 드림산업</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#eee);--mut:light-dark(#6b6b68,#a3a39e);--pl:light-dark(#ededea,#262624);--ln:light-dark(#d8d8d4,#3a3a37);--y:#ffe600;--bad:light-dark(#c4281c,#ff7a6b);--ok:light-dark(#1d7a3a,#6fd38f);--warn:light-dark(#fff6c2,#3a3510)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",sans-serif}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header{border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:14px}
+h1{font-size:clamp(26px,4vw,36px);margin:0;line-height:1.1}
+h2{font-size:20px;margin:0 0 8px}
+.sub{color:var(--mut);font-size:14px;margin:6px 0 0}
+.tabs{display:flex;gap:6px;margin:0 0 16px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:2px}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.drop{display:block;border:3px dashed var(--ink);background:var(--y);color:#111;padding:24px 18px;text-align:center;font-size:18px;font-weight:700;cursor:pointer;border-radius:3px}
+.drop.on{outline:4px solid var(--ink)}
+.btn{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:2px}
+.btn.ghost{background:var(--bg);color:var(--ink)}
+.btn.sm{min-height:32px;font-size:13px;padding:0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:14px 0;padding:12px 14px;background:var(--pl)}
+.bar label{display:flex;gap:6px;align-items:center}
+input[type=text],input[type=number]{font:inherit;font-size:15px;padding:6px 8px;border:1.5px solid var(--ln);background:var(--bg);color:var(--ink);border-radius:2px;width:100%}
+input.n{width:90px;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ln);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr.warn td{background:var(--warn)}
+tr.sum td{font-weight:700;border-top:2px solid var(--ink)}
+.big{font-size:clamp(28px,5vw,44px);font-weight:800;line-height:1.1}
+.tot{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end;margin:16px 0;padding:16px;border:2px solid var(--ink)}
+.tot .lb{font-size:13px;color:var(--mut)}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+.note{color:var(--mut);font-size:13px}
+.tag{display:inline-block;font-size:12px;padding:0 6px;border:1px solid var(--bad);color:var(--bad);border-radius:2px;margin-left:4px}
+.tag.g{border-color:var(--mut);color:var(--mut)}
+#msg{min-height:1.5em;color:var(--mut);margin:6px 0}
+#nokey{background:var(--pl);padding:14px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+.scroll{overflow-x:auto}
+.x{font:inherit;border:0;background:none;color:var(--mut);cursor:pointer;font-size:18px;padding:0 6px}
+</style></head><body><div class="band">
+<header><h1>야드 계산기</h1><p class="sub">발주서를 올리면 사이즈별 야드 기준으로 원단·색상별 필요한 야드를 계산합니다. 기준표는 이 회사 모든 컴퓨터에서 같이 씁니다.</p></header>
+<div id="nokey" hidden><b>관리자 링크로 열어 주세요.</b> 주소 끝에 #k=… 가 붙은 링크로 한 번 열면 이 기기가 기억합니다.</div>
+<div class="tabs"><button data-t="calc" class="on">① 계산</button><button data-t="set">② 야드 기준표</button><button data-t="col">③ 색상</button></div>
+<p id="msg">기준표 불러오는 중…</p>
+
+<section id="t-calc">
+ <label class="drop" id="drop" tabindex="0">발주서 엑셀 파일을 여기로 끌어 놓거나 눌러서 고르세요 (여러 개 가능)<input type="file" id="fi" accept=".xlsx,.xls,.csv" multiple hidden></label>
+ <div class="bar">
+  <label>여유분 <input type="number" id="loss" class="n" min="0" step="1" value="0"> %</label>
+  <label>롤 1개 길이 <input type="number" id="roll" class="n" min="0" step="0.1" placeholder="안 씀"> <span id="rollu">야드</span></label>
+  <button class="btn ghost" id="unit">미터로 보기</button>
+  <button class="btn ghost" id="addln">+ 줄 직접 추가</button>
+  <button class="btn ghost" id="xls">엑셀 받기</button>
+  <button class="btn ghost" id="clr">목록 비우기</button>
+ </div>
+ <div class="tot" id="tot" hidden></div>
+ <div id="bycol"></div>
+ <h2 style="margin-top:24px">품목별</h2>
+ <div class="scroll"><table><thead><tr><th>파일</th><th>품목명</th><th>원단</th><th>색상</th><th>사이즈</th><th class="r">수량</th><th class="r">1장당</th><th class="r">합계</th><th></th></tr></thead><tbody id="lines"><tr><td colspan="9" class="note">발주서를 올리거나 [+ 줄 직접 추가]를 누르세요.</td></tr></tbody></table></div>
+</section>
+
+<section id="t-set" hidden>
+ <h2>사이즈별 야드 기준</h2>
+ <p class="note">1장 만드는 데 드는 원단 길이(야드)를 적어요. 원단 칸을 비우면 모든 원단에 같이 쓰고, 원단 이름을 적으면 그 원단에만 먼저 씁니다. 사이즈는 150x200, 190Ø(원형), 150x225 타원처럼 적으면 돼요. 타원·라운드를 따로 안 적어 두면 같은 사각 사이즈 기준으로 계산합니다.</p>
+ <div class="bar"><button class="btn" id="sadd">+ 항목 추가</button><button class="btn ghost" id="ssort">사이즈 순 정렬</button><span class="note" id="ssave"></span></div>
+ <div class="scroll"><table><thead><tr><th style="width:26%">원단 (비우면 전체)</th><th style="width:30%">사이즈</th><th style="width:18%">야드 / 1장</th><th class="r">미터 / 1장</th><th></th></tr></thead><tbody id="srows"></tbody></table></div>
+</section>
+
+<section id="t-col" hidden>
+ <h2>색상</h2>
+ <p class="note">발주서 품목명에서 색상을 찾을 때 씁니다. "다르게 쓰는 이름"에 쉼표로 적으면 그 글자가 있을 때 이 색상으로 묶어요. 예) 아이보리 ← Ivory, 아이보리. 목록에 없으면 품목명에 적힌 그대로 묶습니다.</p>
+ <div class="bar"><button class="btn" id="cadd">+ 색상 추가</button><span class="note" id="csave"></span></div>
+ <div class="scroll"><table><thead><tr><th style="width:30%">색상 이름</th><th>다르게 쓰는 이름 (쉼표로 구분)</th><th></th></tr></thead><tbody id="crows"></tbody></table></div>
+</section>
+</div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbwnFu2tkRlCeb4ANguPvokO5lQONGUK-tDorM5LaiMRfQBRtM3WfzPJVCN7WxmVOTzrPQ/exec';
+const YD=0.9144;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let K='';try{const m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){K=m[1];localStorage.setItem('ck',K)}else{K=localStorage.getItem('ck')||'';if(K)history.replaceState(null,'',location.pathname+location.search+'#k='+K)}}catch(e){}
+let CFG={sizes:[],colors:[]},LINES=[],useM=false;
+try{useM=localStorage.getItem('yardM')==='1'}catch(e){}
+try{const c=JSON.parse(localStorage.getItem('yardCfg')||'null');if(c)CFG=c}catch(e){}
+try{LINES=JSON.parse(localStorage.getItem('yardLines')||'[]')}catch(e){}
+const nz=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
+const fmt=(v,d)=>(Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toLocaleString('ko-KR',{maximumFractionDigits:d});
+const U=()=>useM?'m':'yd';const cv=y=>useM?y*YD:y;
+
+/* ---------- 사이즈 읽기 ---------- */
+function sizeKey(str){const s=String(str||'').replace(/[×X＊*]/g,'x');let base='',m;
+ if((m=s.match(/(\d{2,4}(?:\.\d+)?)\s*(?:cm)?\s*x\s*(\d{2,4}(?:\.\d+)?)/i))){let a=+m[1],b=+m[2];if(a>b)[a,b]=[b,a];base=a+'x'+b}
+ else if((m=s.match(/(\d{2,4}(?:\.\d+)?)\s*(?:cm)?\s*(?:ø|Ø|파이|φ|원형)/))||(m=s.match(/원형\s*(\d{2,4}(?:\.\d+)?)/)))base='원형'+(+m[1]);
+ if(!base)return null;let sh='';if(/반원/.test(s))sh='반원';else if(/타원/.test(s))sh='타원';else if(/라운드/.test(s))sh='라운드';
+ return {base,sh,key:base+(sh?' '+sh:'')}}
+const sizeLabel=z=>z?(z.base.startsWith('원형')?'원형 '+z.base.slice(2):z.base)+(z.sh?' '+z.sh:''):'?';
+function findYard(fabric,z){if(!z)return null;const f=nz(fabric);const rows=CFG.sizes.map(r=>({r,z:sizeKey(r.s)})).filter(x=>x.z&&+x.r.y>0);
+ const pick=(key,useF)=>rows.find(x=>(useF?nz(x.r.f)&&(f.includes(nz(x.r.f))||nz(x.r.f).includes(f)):!nz(x.r.f))&&(key==='b'?x.z.base===z.base&&!x.z.sh:x.z.key===z.key));
+ let h=pick('k',true)||pick('k',false);if(h)return {y:+h.r.y,how:''};
+ if(z.sh){h=pick('b',true)||pick('b',false);if(h)return {y:+h.r.y,how:'사각 기준'}}
+ return null}
+
+/* ---------- 품목명 → 원단 / 색상 / 사이즈 ---------- */
+function colorOf(txt){const t=nz(txt);for(const c of CFG.colors){const al=[c.n].concat(String(c.a||'').split(',')).map(nz).filter(Boolean).sort((a,b)=>b.length-a.length);if(al.some(a=>t.includes(a)))return c.n}return null}
+function usplit(s){const o=[];let d=0,cur='';for(const ch of s){if(ch==='('||ch==='[')d++;else if((ch===')'||ch===']')&&d)d--;if(ch==='_'&&!d){o.push(cur);cur=''}else cur+=ch}o.push(cur);return o.map(x=>x.trim()).filter(Boolean)}
+function cleanColor(c){const m=c.match(/^(.*?)\s*\((.*?)\)\s*(.*)$/);if(!m)return c.trim();const out=(m[1]+' '+m[3]).trim(),inn=m[2].trim();const hg=/[가-힣]/;return hg.test(out)||!hg.test(inn)?(out||inn):inn}
+function splitName(name){const s=String(name||'').trim();const p=usplit(s);let fabric='',craw='';
+ if(p.length>=3){fabric=p[0];craw=p[1]}else if(p.length===2){fabric=p[0];craw=sizeKey(p[1])?'':p[1]}else{fabric=s.replace(/\d.*$/,'').trim()}
+ const z=sizeKey(s);const color=colorOf(craw||s)||(craw?cleanColor(craw):'');return {fabric,color,z}}
+
+/* ---------- 계산 ---------- */
+function calc(){const loss=Math.max(0,+$('#loss').value||0)/100;
+ return LINES.map(l=>{const z=l.manual?sizeKey(l.size):splitName(l.name).z;const sp=l.manual?{fabric:l.fabric,color:l.color}:splitName(l.name);const fy=findYard(sp.fabric,z);
+  const per=l.per!=null&&l.per!==''?+l.per:(fy?fy.y:null);return Object.assign({},l,{fabric:sp.fabric,color:sp.color,z,per,how:l.per!=null&&l.per!==''?'직접':(fy?fy.how:''),tot:per!=null?per*(+l.qty||0)*(1+loss):null})})}
+function draw(){const R=calc();try{localStorage.setItem('yardLines',JSON.stringify(LINES))}catch(e){}
+ $('#unit').textContent=useM?'야드로 보기':'미터로 보기';$('#rollu').textContent=useM?'미터':'야드';
+ const tb=$('#lines');if(!R.length){tb.innerHTML='<tr><td colspan="9" class="note">발주서를 올리거나 [+ 줄 직접 추가]를 누르세요.</td></tr>';$('#tot').hidden=true;$('#bycol').innerHTML='';return}
+ tb.innerHTML=R.map((r,i)=>{const miss=r.per==null;
+  const nm=r.manual?'<input type="text" data-e="name" data-i="'+i+'" value="'+esc(r.name)+'" placeholder="메모">':esc(r.name);
+  const fab=r.manual?'<input type="text" data-e="fabric" data-i="'+i+'" value="'+esc(r.fabric)+'" placeholder="원단">':esc(r.fabric);
+  const col=r.manual?'<input type="text" data-e="color" data-i="'+i+'" value="'+esc(r.color)+'" placeholder="색상">':esc(r.color||'-');
+  const sz=r.manual?'<input type="text" data-e="size" data-i="'+i+'" value="'+esc(r.size)+'" placeholder="150x200">':esc(sizeLabel(r.z))+(r.z?'':'<span class="tag">사이즈 못 읽음</span>');
+  const per=miss?'<input type="number" class="n" step="0.01" min="0" data-add="'+i+'" placeholder="야드 입력"><div class="note">적으면 기준표에 추가</div>':fmt(cv(r.per),2)+(r.how?'<div class="note">'+esc(r.how)+'</div>':'');
+  return '<tr'+(miss?' class="warn"':'')+'><td class="note">'+esc(r.file||'직접')+'</td><td>'+nm+'</td><td>'+fab+'</td><td>'+col+'</td><td>'+sz+'</td><td class="r"><input type="number" class="n" min="0" data-e="qty" data-i="'+i+'" value="'+esc(r.qty)+'"></td><td class="r">'+per+'</td><td class="r"><b>'+(miss?'<span class="bad">?</span>':fmt(cv(r.tot),2))+'</b></td><td><button class="x" data-del="'+i+'" title="이 줄 빼기">×</button></td></tr>'}).join('');
+ const ok=R.filter(r=>r.tot!=null),miss=R.length-ok.length,sum=ok.reduce((a,r)=>a+r.tot,0),pcs=R.reduce((a,r)=>a+(+r.qty||0),0);
+ const roll=+$('#roll').value||0;const rollY=roll?(useM?roll/YD:roll):0;
+ const T=$('#tot');T.hidden=false;T.innerHTML='<div><div class="lb">총 필요량</div><div class="big">'+fmt(cv(sum),1)+' '+U()+'</div></div><div><div class="lb">'+(useM?'야드로는':'미터로는')+'</div><div style="font-size:20px;font-weight:700">'+fmt(useM?sum:sum*YD,1)+' '+(useM?'yd':'m')+'</div></div>'+(rollY?'<div><div class="lb">롤 수 (1롤 '+fmt(roll,1)+U()+')</div><div style="font-size:20px;font-weight:700">'+fmt(sum/rollY,2)+'롤 → '+Math.ceil(sum/rollY-1e-9)+'롤</div></div>':'')+'<div><div class="lb">품목 / 수량</div><div style="font-size:20px;font-weight:700">'+R.length+'줄 · '+fmt(pcs,0)+'장</div></div>'+(miss?'<div class="bad" style="flex-basis:100%"><b>야드 기준이 없는 줄이 '+miss+'개 있어 합계에서 빠졌어요.</b> 아래 노란 줄에 1장당 야드를 적으면 기준표에 저장되고 바로 계산돼요.</div>':'');
+ const G=new Map();for(const r of ok){const k=(r.fabric||'-')+'\u0001'+(r.color||'-');const g=G.get(k)||{f:r.fabric||'-',c:r.color||'-',pcs:0,y:0};g.pcs+=+r.qty||0;g.y+=r.tot;G.set(k,g)}
+ const gs=[...G.values()].sort((a,b)=>a.f.localeCompare(b.f,'ko')||b.y-a.y);
+ $('#bycol').innerHTML='<h2>원단 · 색상별</h2><div class="scroll"><table><thead><tr><th>원단</th><th>색상</th><th class="r">수량</th><th class="r">필요량 ('+U()+')</th>'+(rollY?'<th class="r">롤</th>':'')+'</tr></thead><tbody>'+gs.map(g=>'<tr><td>'+esc(g.f)+'</td><td><b>'+esc(g.c)+'</b></td><td class="r">'+fmt(g.pcs,0)+'</td><td class="r"><b>'+fmt(cv(g.y),1)+'</b></td>'+(rollY?'<td class="r">'+fmt(g.y/rollY,2)+'</td>':'')+'</tr>').join('')+'<tr class="sum"><td colspan="2">합계</td><td class="r">'+fmt(ok.reduce((a,r)=>a+(+r.qty||0),0),0)+'</td><td class="r">'+fmt(cv(sum),1)+'</td>'+(rollY?'<td class="r">'+fmt(sum/rollY,2)+'</td>':'')+'</tr></tbody></table></div>'}
+
+/* ---------- 발주서 읽기 ---------- */
+const NAMEH=/^(품목명|품명|상품명|제품명|품목|상품)$/,QTYP=[/발주수량/,/주문수량/,/^수량/,/총수량/,/수량/];
+function readSheet(ws,fname){const A=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});let hr=-1,nc=-1,qc=-1;
+ for(let r=0;r<Math.min(A.length,15)&&hr<0;r++){const row=A[r].map(v=>nz(v));const i=row.findIndex(v=>NAMEH.test(v));if(i>=0){hr=r;nc=i;for(const re of QTYP){const j=row.findIndex(v=>re.test(v)&&!/카톤|박스|출고|단가|금액/.test(v));if(j>=0){qc=j;break}}}}
+ if(hr<0)throw new Error('"품목명" 칸을 찾지 못했어요');if(qc<0)throw new Error('"발주수량" 칸을 찾지 못했어요');
+ const out=[];for(let r=hr+1;r<A.length;r++){const nm=String(A[r][nc]??'').trim();const q=parseFloat(String(A[r][qc]).replace(/,/g,''));const nn=(A[r].slice(0,nc).join('')+nm).replace(/\s/g,'');if(!nm||/합계|소계|^계$|파렛트|팔레트|카톤/.test(nn)||!(q>0))continue;out.push({file:fname,name:nm,qty:q})}return out}
+async function addFiles(list){for(const f of list){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let got=[];for(const sn of wb.SheetNames){try{got=readSheet(wb.Sheets[sn],f.name);if(got.length)break}catch(e){if(sn===wb.SheetNames[wb.SheetNames.length-1]&&!got.length)throw e}}
+  LINES=LINES.concat(got);$('#msg').textContent=f.name+' · '+got.length+'줄 읽었어요.'}catch(e){$('#msg').textContent=f.name+': 읽지 못했어요 ('+e.message+')'}}draw()}
+
+/* ---------- 기준표 / 색상 ---------- */
+let saveT=null;
+function save(){try{localStorage.setItem('yardCfg',JSON.stringify(CFG))}catch(e){}$('#ssave').textContent=$('#csave').textContent='저장 중…';clearTimeout(saveT);
+ saveT=setTimeout(async()=>{try{const r=await fetch(API,{method:'POST',body:JSON.stringify({api:'yset',k:K,cfg:CFG})}).then(r=>r.json());if(r.status!=='ok')throw new Error(r.message||'');$('#ssave').textContent=$('#csave').textContent='저장됨 ✓'}catch(e){$('#ssave').textContent=$('#csave').textContent='저장 못 함 — 인터넷 확인 후 다시 고쳐 주세요'}},700)}
+function drawSet(){$('#srows').innerHTML=CFG.sizes.length?CFG.sizes.map((r,i)=>{const z=sizeKey(r.s);return '<tr'+(r.s&&!z?' class="warn"':'')+'><td><input type="text" data-s="f" data-i="'+i+'" value="'+esc(r.f)+'" placeholder="전체"></td><td><input type="text" data-s="s" data-i="'+i+'" value="'+esc(r.s)+'" placeholder="150x200">'+(r.s&&!z?'<div class="note bad">사이즈를 못 읽어요</div>':'')+'</td><td><input type="number" class="n" step="0.01" min="0" data-s="y" data-i="'+i+'" value="'+esc(r.y)+'"></td><td class="r note">'+(+r.y>0?fmt(r.y*YD,2)+' m':'')+'</td><td><button class="x" data-sd="'+i+'" title="지우기">×</button></td></tr>'}).join(''):'<tr><td colspan="5" class="note">아직 없어요. [+ 항목 추가]를 누르세요.</td></tr>'}
+function drawCol(){$('#crows').innerHTML=CFG.colors.length?CFG.colors.map((c,i)=>'<tr><td><input type="text" data-c="n" data-i="'+i+'" value="'+esc(c.n)+'" placeholder="아이보리"></td><td><input type="text" data-c="a" data-i="'+i+'" value="'+esc(c.a)+'" placeholder="Ivory, 아이보리"></td><td><button class="x" data-cd="'+i+'" title="지우기">×</button></td></tr>').join(''):'<tr><td colspan="3" class="note">아직 없어요. 비워 둬도 품목명에 적힌 색상대로 묶어요.</td></tr>'}
+async function load(){if(!K){$('#nokey').hidden=false;$('#msg').textContent='';drawSet();drawCol();draw();return}
+ try{const r=await fetch(API+'?api=yget&k='+encodeURIComponent(K)+'&t='+Date.now()).then(r=>r.json());if(r.status!=='ok')throw new Error(r.message||'');if(r.cfg){CFG={sizes:r.cfg.sizes||[],colors:r.cfg.colors||[]};localStorage.setItem('yardCfg',JSON.stringify(CFG))}
+  $('#msg').textContent='준비됐어요. 야드 기준 '+CFG.sizes.length+'개, 색상 '+CFG.colors.length+'개.'}catch(e){$('#msg').textContent='기준표를 서버에서 못 불러와 이 컴퓨터에 저장된 것으로 계산해요.'}
+ drawSet();drawCol();draw()}
+
+/* ---------- 이벤트 ---------- */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['calc','set','col'].forEach(t=>$('#t-'+t).hidden=t!==b.dataset.t);if(b.dataset.t==='calc')draw()});
+const D=$('#drop');D.addEventListener('dragover',e=>{e.preventDefault();D.classList.add('on')});D.addEventListener('dragleave',()=>D.classList.remove('on'));D.addEventListener('drop',e=>{e.preventDefault();D.classList.remove('on');addFiles([...e.dataTransfer.files])});
+$('#fi').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
+$('#loss').addEventListener('input',draw);$('#roll').addEventListener('input',draw);
+$('#unit').onclick=()=>{const v=+$('#roll').value;if(v)$('#roll').value=Math.round((useM?v/YD:v*YD)*10)/10;useM=!useM;try{localStorage.setItem('yardM',useM?'1':'0')}catch(e){}draw()};
+$('#addln').onclick=()=>{LINES.push({manual:true,file:'',name:'',fabric:'',color:'',size:'',qty:1});draw();const ins=document.querySelectorAll('#lines input[data-e=fabric]');if(ins.length)ins[ins.length-1].focus()};
+$('#clr').onclick=()=>{if(LINES.length&&confirm('계산 목록을 비울까요? (야드 기준표는 그대로예요)')){LINES=[];draw()}};
+$('#lines').addEventListener('change',e=>{const t=e.target;if(t.dataset.add!=null){const r=calc()[+t.dataset.add];const y=+t.value;if(!(y>0)||!r.z)return;const ex=CFG.sizes.find(x=>!nz(x.f)&&sizeKey(x.s)&&sizeKey(x.s).key===r.z.key);if(ex)ex.y=y;else CFG.sizes.push({f:'',s:sizeLabel(r.z),y});save();drawSet();draw();$('#msg').textContent=sizeLabel(r.z)+' = '+y+'야드를 기준표에 추가했어요. (원단별로 다르면 ② 야드 기준표에서 원단 이름을 적어 주세요)';return}
+ if(t.dataset.e){const l=LINES[+t.dataset.i];l[t.dataset.e]=t.dataset.e==='qty'?+t.value:t.value;draw()}});
+$('#lines').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){LINES.splice(+d,1);draw()}});
+$('#sadd').onclick=()=>{CFG.sizes.push({f:'',s:'',y:''});drawSet();const ins=document.querySelectorAll('#srows input[data-s=s]');ins[ins.length-1].focus()};
+$('#ssort').onclick=()=>{const k=r=>{const z=sizeKey(r.s);if(!z)return[9e9,0];const n=z.base.match(/[\d.]+/g).map(Number);return[n[0],n[1]||0]};CFG.sizes.sort((a,b)=>nz(a.f).localeCompare(nz(b.f),'ko')||k(a)[0]-k(b)[0]||k(a)[1]-k(b)[1]||nz(a.s).localeCompare(nz(b.s)));save();drawSet()};
+$('#srows').addEventListener('change',e=>{const t=e.target;if(!t.dataset.s)return;const r=CFG.sizes[+t.dataset.i];r[t.dataset.s]=t.dataset.s==='y'?(t.value===''?'':+t.value):t.value.trim();save();drawSet()});
+$('#srows').addEventListener('click',e=>{const d=e.target.dataset.sd;if(d!=null){CFG.sizes.splice(+d,1);save();drawSet()}});
+$('#cadd').onclick=()=>{CFG.colors.push({n:'',a:''});drawCol();const ins=document.querySelectorAll('#crows input[data-c=n]');ins[ins.length-1].focus()};
+$('#crows').addEventListener('change',e=>{const t=e.target;if(!t.dataset.c)return;CFG.colors[+t.dataset.i][t.dataset.c]=t.value.trim();save()});
+$('#crows').addEventListener('click',e=>{const d=e.target.dataset.cd;if(d!=null){CFG.colors.splice(+d,1);save();drawCol()}});
+$('#xls').onclick=()=>{const R=calc();if(!R.length)return;const u=U();const a=[['파일','품목명','원단','색상','사이즈','수량','1장당('+u+')','합계('+u+')']].concat(R.map(r=>[r.file||'직접',r.name,r.fabric,r.color,sizeLabel(r.z),+r.qty||0,r.per==null?'':+cv(r.per).toFixed(3),r.tot==null?'기준 없음':+cv(r.tot).toFixed(2)]));
+ const G=new Map();R.filter(r=>r.tot!=null).forEach(r=>{const k=(r.fabric||'-')+'|'+(r.color||'-');const g=G.get(k)||[r.fabric||'-',r.color||'-',0,0];g[2]+=+r.qty||0;g[3]+=r.tot;G.set(k,g)});
+ const b=[['원단','색상','수량','필요량('+u+')']].concat([...G.values()].map(g=>[g[0],g[1],g[2],+cv(g[3]).toFixed(2)]));b.push(['합계','',b.slice(1).reduce((s,x)=>s+x[2],0),+b.slice(1).reduce((s,x)=>s+x[3],0).toFixed(2)]);
+ const loss=+$('#loss').value||0;if(loss)b.push([],['여유분 '+loss+'% 포함']);
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(b),'원단색상별');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),'품목별');
+ const d=new Date(),p=n=>String(n).padStart(2,'0');XLSX.writeFile(wb,'야드계산_'+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+'.xlsx')};
+load();
+</script></body></html>
