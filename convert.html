@@ -114,7 +114,7 @@ function convert(f){const C=f.cols,{hr,nc,bc,brandFixed,ref}=C,W=ref.e.c-ref.s.c
  for(const d of out){const nm=d.names.join(', ');
   const brand=bc>=0?txt(at(d.row,bc)):brandFixed;if(isSkip(brand)||isSkip(f.name)){d.skip=true;d.bad=false;d.none=false;d.orig=nm;d.nv=nm;d.row[nc-ref.s.c]={t:'s',v:nm};continue}const its=parse(nm,brand).filter(i=>!i.excluded);const known=its.filter(i=>i.fabric!=='미등록');
   d.bad=!known.length||its.some(i=>i.fabric==='미등록'||i.color==='미등록'||i.size==='미확인');d.none=!known.length;d.orig=nm;
-  let nv=nm;if(known.length){const lab=its.map(labelOf).join(' + ');nv=mode()==='ours'&&!d.bad?lab:'['+lab+'] '+nm}
+  let nv=nm;if(known.length&&!d.bad){const lab=its.map(labelOf).join(' + ');nv=mode()==='ours'?lab:'['+lab+'] '+nm}
   d.nv=nv;d.row[nc-ref.s.c]={t:'s',v:nv}}
  out.sort((x,y)=>x.nv.localeCompare(y.nv,'ko',{numeric:true}));
  const ws=f.ws;for(let r=hr+1;r<=ref.e.r;r++)for(let c=ref.s.c;c<=ref.e.c;c++)delete ws[XLSX.utils.encode_cell({r,c})];
@@ -124,10 +124,10 @@ function convert(f){const C=f.cols,{hr,nc,bc,brandFixed,ref}=C,W=ref.e.c-ref.s.c
 function render(f){if(!dict)return;let el=document.getElementById('f'+f.id);if(!el){el=document.createElement('section');el.className='file';el.id='f'+f.id;$('#out').prepend(el)}
  if(f.cols.nc<0){el.innerHTML='<h2>'+esc(f.name)+'</h2><p class="stat"><b class="bad">품명 칸을 찾지 못했습니다.</b></p>';return}
  convert(f);const n=f.rows.length,bad=f.rows.filter(x=>x.bad).length,mg=f.rows.filter(x=>x.r.length>1).length,ma=f.rows.filter(x=>x.mae).length;
- el.innerHTML='<h2>'+esc(f.name)+'</h2><p class="stat">품명 칸: <b>'+esc(XLSX.utils.encode_col(f.cols.nc))+'열</b> · 송장 <b>'+n+'건</b>'+(f.returns.length?' · 반품 제외 '+f.returns.length+'건':'')+(mg?' · 합포장 '+mg+'건':'')+(ma?' · N매 추가 '+ma+'건':'')+(bad?' · <b class="bad">확인 필요 '+bad+'건</b>':'')+' · 품명 가나다순 정렬</p>'+
+ el.innerHTML='<h2>'+esc(f.name)+'</h2><p class="stat">품명 칸: <b>'+esc(XLSX.utils.encode_col(f.cols.nc))+'열</b> · 송장 <b>'+n+'건</b>'+(f.returns.length?' · 반품 제외 '+f.returns.length+'건':'')+(mg?' · 합포장 '+mg+'건':'')+(ma?' · N매 추가 '+ma+'건':'')+(bad?' · <b class="bad">목록에 없어 품명 그대로 '+bad+'건</b>':'')+' · 품명 가나다순 정렬</p>'+
  '<p><button class="btn" data-dl="'+f.id+'">변환된 엑셀 받기</button></p>'+
  (f.returns.length?'<p class="note">반품이라 뺀 줄: '+f.returns.map(x=>x.r+'행 '+esc(x.nm)).join(' · ')+'</p>':'')+
- '<table><thead><tr><th>원래 행</th><th>원래 품명</th><th>바뀐 품명</th></tr></thead><tbody>'+f.rows.map(x=>'<tr'+(x.bad?' class="warn"':'')+'><td>'+x.r.join(', ')+'</td><td>'+esc(x.orig)+'</td><td class="new">'+esc(x.nv)+(x.r.length>1?'<span class="tag" style="border-color:var(--ok);color:var(--ok)">합포장 '+x.r.length+'건</span>':'')+(x.mae?'<span class="tag" style="border-color:var(--ok);color:var(--ok)">N매 추가</span>':'')+(x.skip?'<span class="tag">라익디스 · 품명 그대로</span>':'')+(x.none?'<span class="tag">원단 못 읽음</span>':x.bad?'<span class="tag">일부 확인</span>':'')+'</td></tr>').join('')+'</tbody></table>'}
+ '<table><thead><tr><th>원래 행</th><th>원래 품명</th><th>바뀐 품명</th></tr></thead><tbody>'+f.rows.map(x=>'<tr'+(x.bad?' class="warn"':'')+'><td>'+x.r.join(', ')+'</td><td>'+esc(x.orig)+'</td><td class="new">'+esc(x.nv)+(x.r.length>1?'<span class="tag" style="border-color:var(--ok);color:var(--ok)">합포장 '+x.r.length+'건</span>':'')+(x.mae?'<span class="tag" style="border-color:var(--ok);color:var(--ok)">N매 추가</span>':'')+(x.skip?'<span class="tag">라익디스 · 품명 그대로</span>':'')+(x.bad?'<span class="tag">목록에 없음 · 품명 그대로</span>':'')+'</td></tr>').join('')+'</tbody></table>'}
 // ---- 여러 파일 한 번에 합치기
 function hdrOf(f){const C=f.cols,ws=f.ws,ref=XLSX.utils.decode_range(ws['!ref']);const h=[];for(let c=ref.s.c;c<=ref.e.c;c++)h.push(norm(cellText(ws[XLSX.utils.encode_cell({r:C.hr,c})])));return {h,ref}}
 function mergeAll(){const fs=FILES.filter(f=>f.cols.nc>=0&&f.rows);if(!fs.length)return null;
