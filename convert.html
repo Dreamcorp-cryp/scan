@@ -89,6 +89,16 @@ function findCols(ws,fname){const ref=XLSX.utils.decode_range(ws['!ref']);let hr
  let brandFixed='';if(bc<0){for(let c=ref.s.c;c<=ref.e.c;c++){const h=cellText(ws[XLSX.utils.encode_cell({r:hr,c})]);if(h)continue;const vals=[];for(let r=hr+1;r<=Math.min(ref.e.r,hr+30);r++){const v=cellText(ws[XLSX.utils.encode_cell({r,c})]).trim();if(v)vals.push(v)}if(vals.length>=3&&new Set(vals).size===1&&!/^[\d\-\s]+$/.test(vals[0])){bc=c;break}}}
  if(bc<0){const m=String(fname).match(/[_\s]*([^_\s]+?)\s*x\s*홈인사이드/i);brandFixed=m?m[1]:fname}
  return {hr,nc,bc,brandFixed,ref}}
+// 원래 품명의 기호(★ ● 등)와 메모(당일출고, 사은품 발매트, 검수 등)는 "드림산업 표기만"으로 바꿔도 남깁니다
+const NSYM=/[★☆●○◆◇■□▶▷※♥♡◎◈▲△▼▽♣♠✔✓✅❗‼]+/g;
+const NKW=/당일|출고|검수|재발송|사은|증정|동봉|바이어스|확인|맞춤|제작|긴급|필수|주의|교환|선물|포장|서비스|퀵|우선|샘플|파손|부탁|요청|택배|직접/;
+const NSZ=/\d{2,4}(\.\d+)?\s*(cm)?\s*[x×X*]\s*\d{2,4}|\d{2,4}\s*(cm)?\s*[øØ]|원형\s*\d{2,4}/;
+function noteParts(nm){const s=String(nm||'');const runs=[...new Set(s.match(NSYM)||[])];const notes=[];const add=x=>{x=x.trim();if(x&&!notes.includes(x))notes.push(x)};
+ let rest=s.replace(/\([^()]*\)|\[[^\[\]]*\]/g,m=>{if(NKW.test(m)&&!NSZ.test(m))add(m);return ' '}).replace(NSYM,' ');
+ rest.split(/[,\n]/).forEach(seg=>seg.split('+').slice(1).forEach(p=>{p=p.trim();if(p&&!NSZ.test(p))add('+ '+p)}));
+ rest.split(/[\s\/,+]+/).forEach(w=>{if(w&&NKW.test(w)&&!/^\d+\s*(매|장|개)$/.test(w)&&!notes.some(n=>n.includes(w)))add(w)});
+ return {runs,notes}}
+function withNotes(lab,nm){const p=noteParts(nm);return (p.runs.length?p.runs.join('')+' ':'')+lab+(p.notes.length?' '+p.notes.join(' '):'')}
 function labelOf(it){const p=[it.fabric==='미등록'?'?':it.fabric];if(it.color&&it.color!=='-')p.push(it.color==='미등록'?'?':it.color);p.push(it.size==='미확인'?'?':it.size);return p.join('/')+(it.qty>1?' '+it.qty+'매':'')}
 const QTYH=['수량','주문수량'],ORDH=['주문번호','상품주문번호','주문 번호'],WAYH=['운송장번호','송장번호','운송장'];
 function hcol(ws,hr,ref,names){for(let c=ref.s.c;c<=ref.e.c;c++){const v=norm(cellText(ws[XLSX.utils.encode_cell({r:hr,c})]));if(v&&names.some(h=>v===norm(h)))return c}return -1}
@@ -114,7 +124,7 @@ function convert(f){const C=f.cols,{hr,nc,bc,brandFixed,ref}=C,W=ref.e.c-ref.s.c
  for(const d of out){const nm=d.names.join(', ');
   const brand=bc>=0?txt(at(d.row,bc)):brandFixed;if(isSkip(brand)||isSkip(f.name)){d.skip=true;d.bad=false;d.none=false;d.orig=nm;d.nv=nm;d.row[nc-ref.s.c]={t:'s',v:nm};continue}const its=parse(nm,brand).filter(i=>!i.excluded);const known=its.filter(i=>i.fabric!=='미등록');
   d.bad=!known.length||its.some(i=>i.fabric==='미등록'||i.color==='미등록'||i.size==='미확인');d.none=!known.length;d.orig=nm;
-  let nv=nm;if(known.length&&!d.bad){const lab=its.map(labelOf).join(' + ');nv=mode()==='ours'?lab:'['+lab+'] '+nm}
+  let nv=nm;if(known.length&&!d.bad){const lab=its.map(labelOf).join(' + ');nv=mode()==='ours'?withNotes(lab,nm):'['+lab+'] '+nm}
   d.nv=nv;d.row[nc-ref.s.c]={t:'s',v:nv}}
  out.sort((x,y)=>x.nv.localeCompare(y.nv,'ko',{numeric:true}));
  const ws=f.ws;for(let r=hr+1;r<=ref.e.r;r++)for(let c=ref.s.c;c<=ref.e.c;c++)delete ws[XLSX.utils.encode_cell({r,c})];
