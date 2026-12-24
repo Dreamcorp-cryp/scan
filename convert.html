@@ -106,7 +106,7 @@ const SZ_RE=/(\d{2,3}(?:\.\d{1,2})?\s*(?:cm)?\s*[x×X*＊]\s*\d{2,3}(?:\.\d{1,2}
 function addMae(name){const m=name.match(/(?:^|[^\d])(\d{1,2})\s*(?:장|매|개)/);if(!m)return null;const n=+m[1];if(n<2)return null;if(new RegExp('(^|[^\\d])'+n+'\\s*매').test(name.slice(0,name.indexOf(m[0])))||/(^|\/)\d{1,2}매/.test(name))return null;
  return insMae(name,n)}
 function insMae(name,n){let end=-1,mm;SZ_RE.lastIndex=0;while((mm=SZ_RE.exec(name)))end=mm.index+mm[0].length;
- if(end<0)return name+'/'+n+'매';if(name[end]==='/')return name.slice(0,end+1)+n+'매'+name.slice(end+1);return name.slice(0,end)+'/'+n+'매'+name.slice(end)}
+ if(end<0)return name+'/'+n+'매';if(name[end]==='/')return name.slice(0,end+1)+n+'매'+name.slice(end+1);const rest=name.slice(end);return name.slice(0,end).trimEnd()+'/'+n+'매'+(rest&&!/^[\s,\/)\]]/.test(rest)?' ':'')+rest}
 const SKIPB=['likethix','라이크디스','라익디스'];const isSkip=b=>{const s=norm(b);return !!s&&SKIPB.some(k=>s.includes(norm(k)))};
 function convert(f){const C=f.cols,{hr,nc,bc,brandFixed,ref}=C,W=ref.e.c-ref.s.c+1;
  const clone=row=>row.map(c=>c?Object.assign({},c):null);const txt=c=>c==null||c.v==null?'':String(c.v).trim();
