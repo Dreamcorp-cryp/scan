@@ -168,14 +168,15 @@ async function savePO(f){try{if(!K||/_변환|합본/.test(f.name))return;const C
  const H=header.map(h=>norm(h)),bad=h=>/송하인|보내는|주문자|발송인/.test(h);
  let nc=H.findIndex(h=>RCPH.some(x=>h===norm(x)));if(nc<0)nc=H.findIndex(h=>/수하인|수취|받는|수령/.test(h)&&!/전화|휴대|연락|주소|우편|메모|요청/.test(h));
  const pcs=H.map((h,i)=>/전화|휴대|핸드폰|연락처/.test(h)&&!bad(h)?i:-1).filter(i=>i>=0),acs=H.map((h,i)=>/주소/.test(h)&&!bad(h)&&!/우편/.test(h)?i:-1).filter(i=>i>=0);
+ let rc=H.findIndex(h=>/사유|반품|교환|비고/.test(h));if(rc<0)rc=H.findIndex(h=>/메모|요청/.test(h)&&!bad(h));
  const oc=C.oc>=0?C.oc-ref.s.c:-1,qc=C.qc>=0?C.qc-ref.s.c:-1,bc=C.bc>=0?C.bc-ref.s.c:-1;
  const rows=[],bcnt={};
- for(const g of f.grid){const c=g.cells.map(T);if(!c.some(v=>v))continue;if(qc>=0&&parseFloat(c[qc])<0)continue;
-  const k={n:nc>=0?c[nc]:'',p:(pcs.map(i=>c[i]).find(v=>v.replace(/\D/g,'').length>=7)||''),a:acs.map(i=>c[i]).filter(Boolean).join(' '),o:oc>=0?c[oc]:''};
+ for(const g of f.grid){const c=g.cells.map(T);if(!c.some(v=>v))continue;const neg=qc>=0&&parseFloat(String(c[qc]).replace(/,/g,''))<0;
+  const k={n:nc>=0?c[nc]:'',p:(pcs.map(i=>c[i]).find(v=>v.replace(/\D/g,'').length>=7)||''),a:acs.map(i=>c[i]).filter(Boolean).join(' '),o:oc>=0?c[oc]:''};if(neg)k.neg=true;
   if(bc>=0&&c[bc])bcnt[c[bc]]=(bcnt[c[bc]]||0)+1;rows.push({c,k})}
  if(!rows.length)return;
  const client=Object.keys(bcnt).sort((a,b)=>bcnt[b]-bcnt[a])[0]||C.brandFixed||'';
- const r=await fetch(API,{method:'POST',body:JSON.stringify({api:'poadd',k:K,client,fname:f.name,hash:poHash(JSON.stringify([header,rows.map(x=>x.c)])),header,rows})}).then(r=>r.json());
+ const r=await fetch(API,{method:'POST',body:JSON.stringify({api:'poadd',k:K,client,fname:f.name,hash:poHash(JSON.stringify([header,rows.map(x=>x.c)])),header,rows,meta:{nc:C.nc-ref.s.c,qc,rc,ncol:nc}})}).then(r=>r.json());
  f.poMsg=r.status==='ok'?'발주서 원본 저장됨 · '+r.client+' · '+md(r.date)+' '+r.no+'차 · '+r.n+'줄 (거래처 조회 화면 "송장 내역"에 송장번호와 함께 나와요)':r.status==='dup'?'이미 저장된 발주서예요 · '+r.client+' · '+md(r.date)+' '+r.no+'차':'발주서 원본을 저장하지 못했어요'+(r.message?' ('+r.message+')':'');
  }catch(e){f.poMsg='발주서 원본을 저장하지 못했어요. 인터넷 확인 후 파일을 다시 올려 주세요.'}render(f)}
 function md(s){return s?(+s.slice(5,7))+'/'+(+s.slice(8,10)):''}
