@@ -40,7 +40,7 @@ td.bg input{width:150px;min-height:30px;font-size:13px;padding:0 6px;border:1px 
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px}
 .drop{display:block;border:3px dashed var(--ink);background:var(--y);padding:18px;text-align:center;font-weight:700;cursor:pointer;border-radius:3px}
 </style></head><body><div class="band">
-<header><h1>정산서</h1><p class="sub">거래처 발주서 원본에서 바코드로 출고된 줄을 출고한 날짜로 모아요. 수량이 마이너스인 줄은 반품·교환으로 들어가요. 단가는 거래처별 단가표에서 자동으로 붙어요 (같은 제품·같은 사이즈면 색상이 달라도 같은 단가).</p></header>
+<header><h1>정산서</h1><p class="sub">거래처 발주서 원본의 줄을 발주서가 들어온 달로 모아요. 출고 확인이 안 된 줄도 들어가고(빨간 표시), 취소 등은 맨 앞 체크를 풀면 빠져요. 수량이 마이너스인 줄은 반품·교환으로 들어가요. 단가는 거래처별 단가표에서 자동으로 붙어요 (같은 제품·같은 사이즈면 색상이 달라도 같은 단가).</p></header>
 <div id="nokey" hidden><b>관리자 링크로 열어 주세요.</b> 주소 끝에 #k=… 가 붙은 링크로 한 번 열면 이 기기가 기억합니다.</div>
 <div class="tabs"><button data-t="s" class="on">① 정산서</button><button data-t="p">② 단가표</button><button data-t="a">③ 전체 집계</button></div>
 
@@ -48,7 +48,7 @@ td.bg input{width:150px;min-height:30px;font-size:13px;padding:0 6px;border:1px 
  <div class="bar"><label>거래처 <select id="cl"></select></label><label>월 <select id="mo"></select></label><button class="b" id="re">새로고침</button><span style="flex:1"></span><button class="b pri" id="x1">이 거래처 엑셀</button><button class="b" id="xa">전체 거래처 엑셀</button></div>
  <p id="msg">불러오는 중…</p>
  <div class="tot" id="tot" hidden></div>
- <div class="scroll"><table><thead><tr><th>날짜</th><th>적요</th><th class="n">수량</th><th>품목</th><th class="n">단가</th><th class="n">배송포장비</th><th class="n">계</th><th class="n">잔액</th><th>비고</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <div class="scroll"><table><thead><tr><th title="체크를 풀면 이 줄은 정산서에서 빠져요 (취소 등)">정산</th><th>날짜</th><th>적요</th><th class="n">수량</th><th>품목</th><th class="n">단가</th><th class="n">배송포장비</th><th class="n">계</th><th class="n">잔액</th><th>비고</th></tr></thead><tbody id="tb"></tbody></table></div>
  <p class="note">노란 칸은 단가를 못 찾은 줄이에요. 칸에 숫자를 적으면 그 줄만 고쳐져서 저장돼요 (주문제작은 일부러 비워 둬요). 비고도 고칠 수 있어요.</p>
 </section>
 
@@ -57,7 +57,7 @@ td.bg input{width:150px;min-height:30px;font-size:13px;padding:0 6px;border:1px 
  <p id="amsg" class="note"></p>
  <div class="tot" id="atot" hidden></div>
  <h2>거래처별</h2>
- <div class="scroll" style="max-height:none"><table><thead><tr><th>거래처</th><th class="n">출고 송장</th><th class="n">수량</th><th class="n">상품 금액</th><th class="n">배송포장비</th><th class="n">반품·교환</th><th class="n">단가 없는 줄</th><th class="n">출고 대기</th><th class="n">청구액</th></tr></thead><tbody id="atb"></tbody></table></div>
+ <div class="scroll" style="max-height:none"><table><thead><tr><th>거래처</th><th class="n">출고 송장</th><th class="n">수량</th><th class="n">상품 금액</th><th class="n">배송포장비</th><th class="n">반품·교환</th><th class="n">단가 없는 줄</th><th class="n">출고 확인 안 됨</th><th class="n">청구액</th></tr></thead><tbody id="atb"></tbody></table></div>
  <p class="note">거래처 이름을 누르면 그 거래처 정산서가 열려요. 청구액은 할인·부가세까지 넣은 금액이에요. 단가 없는 줄(주문제작 등)은 금액에 들어가지 않아요.</p>
  <h2>날짜별 누적</h2>
  <div class="scroll" style="max-height:50vh"><table><thead><tr><th>날짜</th><th class="n">출고 송장</th><th class="n">수량</th><th class="n">그날 금액</th><th class="n">누적</th></tr></thead><tbody id="adb"></tbody></table></div>
@@ -151,6 +151,7 @@ function qtyOf(r){let q=parseFloat(String(r.qty).replace(/,/g,''));if(isNaN(q)){
 function build(d){const cfg=d.cfg||{},fee=cfg.fee!=null&&cfg.fee!==''?+cfg.fee:3000,seen={};let bal=0;
  return d.rows.map(r=>{const fx=d.fixes[r.key]||{},q=qtyOf(r),pr=priceOf(r.item,cfg);
   const price=fx.price!=null&&fx.price!==''?+fx.price:pr.p;
+  if(fx.skip)return {r,q,price,why:fx.price!=null&&fx.price!==''?'직접':pr.why,ref:pr.ref||'',fee:0,sum:0,bal,note:fx.note!=null?fx.note:'',miss:false,skip:true};
   let f=0;if(r.neg){f=BADR.test(r.reason)?-fee:fee}else if(!seen[r.inv]){f=fee;seen[r.inv]=1}
   const sum=(price===''?0:price*q)+f;bal+=sum;
   const kind=r.neg?(/교환/.test(r.reason)?'교환':'반품'):'';
@@ -161,19 +162,19 @@ function dn(){return (D.cfg&&D.cfg.dname)||D.client}
 function draw(){const L=build(D);
  $('#cl').innerHTML=D.clients.map(c=>'<option'+(c===D.client?' selected':'')+'>'+esc(c)+'</option>').join('');
  $('#mo').innerHTML=D.months.map(m=>'<option'+(m===D.month?' selected':'')+'>'+m+'</option>').join('');
- const T0=totOf(L,D.cfg),total=T0.sub,disc=T0.disc,miss=L.filter(x=>x.miss).length,cust=L.filter(x=>x.miss&&x.why==='주문제작').length,ret=L.filter(x=>x.r.neg).length,inv=new Set(L.filter(x=>!x.r.neg).map(x=>x.r.inv)).size;
- const T=$('#tot');T.hidden=false;T.innerHTML='<div class="big"><div class="lb">'+esc(dn())+' · '+D.month.replace('-','년 ')+'월 청구액'+(disc?' ('+disc+'% 할인)':'')+(T0.vat?' (부가세 포함)':'')+'</div><div class="v">'+won(T0.total)+'원</div></div>'+(disc||T0.vat?'<div><div class="lb">소계</div><div class="v">'+won(total)+'</div></div>':'')+(T0.vat?'<div><div class="lb">부가세 '+T0.vat+'%</div><div class="v">'+won(T0.va)+'</div></div>':'')+'<div><div class="lb">출고 송장</div><div class="v">'+inv+'건</div></div><div><div class="lb">반품·교환 줄</div><div class="v">'+ret+'</div></div>'+(miss?'<div class="bad"><div class="lb">단가 없는 줄 (그중 주문제작)</div><div class="v">'+miss+' ('+cust+')</div></div>':'')+(D.waiting?'<div><div class="lb">아직 출고 안 된 줄</div><div class="v">'+D.waiting+'</div></div>':'');
- $('#tb').innerHTML=L.length?L.map((x,i)=>'<tr class="'+(x.r.neg?'ret ':'')+(x.miss?'miss':'')+'"><td class="d">'+md(x.r.date)+'</td><td>'+esc(x.r.name)+'</td><td class="n">'+x.q+'</td><td>'+esc(x.r.item)+'</td><td class="n pr"><input data-p="'+i+'" value="'+(x.price===''?'':x.price)+'" placeholder="'+esc(x.why==='주문제작'?'주문제작':'')+'" title="'+esc(x.why)+'">'+(x.why&&x.why!=='규격'&&x.why!=='품목명'&&!x.miss?'<span class="tag" title="'+esc(x.ref?'비슷한 품목: '+x.ref:'')+'">'+esc(x.why)+'</span>':'')+(x.miss&&x.why!=='주문제작'?'<div class="tag r">'+esc(x.why)+'</div>':'')+'</td><td class="n">'+won(x.fee)+'</td><td class="n">'+won(x.sum)+'</td><td class="n"><b>'+won(x.bal)+'</b></td><td class="bg"><input data-b="'+i+'" value="'+esc(x.note)+'"></td></tr>').join(''):'<tr><td colspan="9" class="note" style="padding:20px">이 달에 출고된 발주서 줄이 없어요. 송장 품명 변환에 발주서를 올리고, 송장 파일을 올리고, 바코드로 출고하면 여기에 쌓여요.</td></tr>';
+ const T0=totOf(L,D.cfg),total=T0.sub,disc=T0.disc,miss=L.filter(x=>x.miss).length,cust=L.filter(x=>x.miss&&x.why==='주문제작').length,ret=L.filter(x=>x.r.neg).length,inv=new Set(L.filter(x=>!x.r.neg&&!x.skip&&x.r.inv).map(x=>x.r.inv)).size;
+ const T=$('#tot');T.hidden=false;T.innerHTML='<div class="big"><div class="lb">'+esc(dn())+' · '+D.month.replace('-','년 ')+'월 청구액'+(disc?' ('+disc+'% 할인)':'')+(T0.vat?' (부가세 포함)':'')+'</div><div class="v">'+won(T0.total)+'원</div></div>'+(disc||T0.vat?'<div><div class="lb">소계</div><div class="v">'+won(total)+'</div></div>':'')+(T0.vat?'<div><div class="lb">부가세 '+T0.vat+'%</div><div class="v">'+won(T0.va)+'</div></div>':'')+'<div><div class="lb">출고 송장</div><div class="v">'+inv+'건</div></div><div><div class="lb">반품·교환 줄</div><div class="v">'+ret+'</div></div>'+(miss?'<div class="bad"><div class="lb">단가 없는 줄 (그중 주문제작)</div><div class="v">'+miss+' ('+cust+')</div></div>':'')+(D.waiting?'<div><div class="lb">출고 확인 안 된 줄 (정산에 포함)</div><div class="v">'+D.waiting+'</div></div>':'')+(L.some(x=>x.skip)?'<div><div class="lb">정산에서 뺀 줄</div><div class="v">'+L.filter(x=>x.skip).length+'</div></div>':'');
+ $('#tb').innerHTML=L.length?L.map((x,i)=>'<tr class="'+(x.r.neg?'ret ':'')+(x.miss?'miss':'')+'"'+(x.skip?' style="opacity:.4;text-decoration:line-through"':'')+'><td><input type="checkbox" data-s="'+i+'"'+(x.skip?'':' checked')+' title="체크를 풀면 정산서에서 빠져요" style="width:20px;height:20px"></td><td class="d">'+md(x.r.date)+(x.r.st?'<div class="tag r">'+esc(x.r.st)+'</div>':'')+'</td><td>'+esc(x.r.name)+'</td><td class="n">'+x.q+'</td><td>'+esc(x.r.item)+'</td><td class="n pr"><input data-p="'+i+'" value="'+(x.price===''?'':x.price)+'" placeholder="'+esc(x.why==='주문제작'?'주문제작':'')+'" title="'+esc(x.why)+'">'+(x.why&&x.why!=='규격'&&x.why!=='품목명'&&!x.miss?'<span class="tag" title="'+esc(x.ref?'비슷한 품목: '+x.ref:'')+'">'+esc(x.why)+'</span>':'')+(x.miss&&x.why!=='주문제작'?'<div class="tag r">'+esc(x.why)+'</div>':'')+'</td><td class="n">'+won(x.fee)+'</td><td class="n">'+won(x.sum)+'</td><td class="n"><b>'+won(x.bal)+'</b></td><td class="bg"><input data-b="'+i+'" value="'+esc(x.note)+'"></td></tr>').join(''):'<tr><td colspan="10" class="note" style="padding:20px">이 달에 들어온 발주서 줄이 없어요. 송장 품명 변환에 발주서를 올리고, 송장 파일을 올리고, 바코드로 출고하면 여기에 쌓여요.</td></tr>';
  EDIT=L;$('#msg').textContent=D.cfg?'':'⚠ '+D.client+' 단가표가 아직 없어요. ② 단가표 탭에서 정산서 엑셀을 불러오면 단가가 붙어요.'}
 async function load(){if(!K){$('#nokey').hidden=false;$('#msg').textContent='';return}
  $('#msg').textContent='불러오는 중…';try{D=await get({client:$('#cl').value||'',month:$('#mo').value||''});draw();if(!$('#t-p').hidden)drawP()}catch(e){$('#msg').textContent='불러오지 못했어요: '+e.message}}
 $('#cl').onchange=()=>{$('#mo').value='';load()};$('#mo').onchange=load;$('#re').onclick=load;
-$('#tb').addEventListener('change',async e=>{const t=e.target,i=t.dataset.p??t.dataset.b;if(i==null)return;const x=EDIT[+i],fx=Object.assign({},D.fixes[x.r.key]||{});
- if(t.dataset.p!=null){fx.price=t.value.trim()===''?'':+t.value.replace(/,/g,'')}else fx.note=t.value;
+$('#tb').addEventListener('change',async e=>{const t=e.target,i=t.dataset.p??t.dataset.b??t.dataset.s;if(i==null)return;const x=EDIT[+i],fx=Object.assign({},D.fixes[x.r.key]||{});
+ if(t.dataset.s!=null){if(t.checked)delete fx.skip;else fx.skip=true}else if(t.dataset.p!=null){fx.price=t.value.trim()===''?'':+t.value.replace(/,/g,'')}else fx.note=t.value;
  D.fixes[x.r.key]=fx;draw();try{await post({api:'setfix',key:x.r.key,fix:fx});$('#msg').textContent='저장했어요.'}catch(err){$('#msg').textContent='저장하지 못했어요: '+err.message}});
 
 /* ---------- 엑셀 (보내 주신 정산서 양식) ---------- */
-function sheetOf(d){const L=build(d),T0=totOf(L,d.cfg),disc=T0.disc;
+function sheetOf(d){const L=build(d).filter(x=>!x.skip),T0=totOf(L,d.cfg),disc=T0.disc;
  const a=[['날짜','적요','수량','품목','단가','배송\n포장비','계','잔액','비고']];
  L.forEach(x=>a.push([new Date(x.r.date+'T00:00:00'),x.r.name,x.q,x.r.item,x.price===''?'':x.price,x.fee,null,null,x.note]));
  const ws=XLSX.utils.aoa_to_sheet(a,{cellDates:true});
@@ -239,12 +240,12 @@ function drawA(){const by={};A.rows.forEach(x=>(by[x.client]=by[x.client]||[]).p
  $('#amo').innerHTML=A.months.map(m=>'<option'+(m===A.month?' selected':'')+'>'+m+'</option>').join('');
  const names=[...new Set(Object.keys(by).concat(Object.keys(A.waitBy||{})))].sort(),days={};let G={inv:0,q:0,goods:0,fee:0,ret:0,miss:0,wait:0,total:0};
  const tr=names.map(c=>{const rows=by[c]||[],cfg=A.cfgs[c]||null,L=build({rows,cfg,fixes:A.fixes}),T=totOf(L,cfg);
-  const inv=new Set(L.filter(x=>!x.r.neg).map(x=>x.r.inv)).size,q=L.reduce((a,x)=>a+x.q,0),fee=L.reduce((a,x)=>a+x.fee,0),goods=T.sub-fee,ret=L.filter(x=>x.r.neg).length,miss=L.filter(x=>x.miss).length,wait=(A.waitBy||{})[c]||0;
+  const inv=new Set(L.filter(x=>!x.r.neg&&!x.skip&&x.r.inv).map(x=>x.r.inv)).size,q=L.reduce((a,x)=>a+(x.skip?0:x.q),0),fee=L.reduce((a,x)=>a+x.fee,0),goods=T.sub-fee,ret=L.filter(x=>x.r.neg).length,miss=L.filter(x=>x.miss).length,wait=(A.waitBy||{})[c]||0;
   L.forEach(x=>{const d=days[x.r.date]=days[x.r.date]||{inv:new Set(),q:0,amt:0};if(!x.r.neg)d.inv.add(c+'|'+x.r.inv);d.q+=x.q;d.amt+=x.sum*(1-T.disc/100)*(1+T.vat/100)});
   G.inv+=inv;G.q+=q;G.goods+=goods;G.fee+=fee;G.ret+=ret;G.miss+=miss;G.wait+=wait;G.total+=T.total;
   const nm=(cfg&&cfg.dname)||c;return '<tr><td><a href="#" data-c="'+esc(c)+'">'+esc(nm)+'</a>'+(cfg?'':' <span class="tag r">단가표 없음</span>')+(T.disc?' <span class="tag">'+T.disc+'% 할인</span>':'')+(T.vat?' <span class="tag">부가세</span>':'')+'</td><td class="n">'+inv+'</td><td class="n">'+q+'</td><td class="n">'+won(goods)+'</td><td class="n">'+won(fee)+'</td><td class="n">'+(ret||'')+'</td><td class="n"'+(miss?' style="color:var(--bad);font-weight:700"':'')+'>'+(miss||'')+'</td><td class="n">'+(wait||'')+'</td><td class="n"><b>'+won(T.total)+'</b></td></tr>'});
  $('#atb').innerHTML=tr.join('')+(tr.length?'<tr><td><b>합계</b></td><td class="n"><b>'+G.inv+'</b></td><td class="n"><b>'+G.q+'</b></td><td class="n"><b>'+won(G.goods)+'</b></td><td class="n"><b>'+won(G.fee)+'</b></td><td class="n"><b>'+(G.ret||'')+'</b></td><td class="n"><b>'+(G.miss||'')+'</b></td><td class="n"><b>'+(G.wait||'')+'</b></td><td class="n"><b>'+won(G.total)+'</b></td></tr>':'<tr><td colspan="9" class="note" style="padding:20px">이 달에 출고된 발주서 줄이 아직 없어요.</td></tr>');
- const T=$('#atot');T.hidden=false;T.innerHTML='<div class="big"><div class="lb">'+A.month.replace('-','년 ')+'월 전체 청구액 (지금까지)</div><div class="v">'+won(G.total)+'원</div></div><div><div class="lb">출고 송장</div><div class="v">'+G.inv+'건</div></div><div><div class="lb">거래처</div><div class="v">'+Object.keys(by).length+'곳</div></div>'+(G.miss?'<div class="bad"><div class="lb">단가 없는 줄</div><div class="v">'+G.miss+'</div></div>':'')+(G.wait?'<div><div class="lb">출고 대기 줄</div><div class="v">'+G.wait+'</div></div>':'');
+ const T=$('#atot');T.hidden=false;T.innerHTML='<div class="big"><div class="lb">'+A.month.replace('-','년 ')+'월 전체 청구액 (지금까지)</div><div class="v">'+won(G.total)+'원</div></div><div><div class="lb">출고 송장</div><div class="v">'+G.inv+'건</div></div><div><div class="lb">거래처</div><div class="v">'+Object.keys(by).length+'곳</div></div>'+(G.miss?'<div class="bad"><div class="lb">단가 없는 줄</div><div class="v">'+G.miss+'</div></div>':'')+(G.wait?'<div><div class="lb">출고 확인 안 된 줄</div><div class="v">'+G.wait+'</div></div>':'');
  let cum=0;$('#adb').innerHTML=Object.keys(days).sort().map(d=>{const x=days[d];cum+=x.amt;return '<tr><td class="d">'+md(d)+'</td><td class="n">'+x.inv.size+'</td><td class="n">'+x.q+'</td><td class="n">'+won(x.amt)+'</td><td class="n"><b>'+won(cum)+'</b></td></tr>'}).join('')||'<tr><td colspan="5" class="note">없음</td></tr>'}
 $('#amo').onchange=loadA;$('#are').onclick=loadA;
 $('#atb').addEventListener('click',e=>{const a=e.target.closest('a[data-c]');if(!a)return;e.preventDefault();const c=a.dataset.c,m=A.month;document.querySelector('.tabs button[data-t="s"]').click();$('#cl').innerHTML='<option selected>'+esc(c)+'</option>';$('#mo').innerHTML='<option selected>'+m+'</option>';load()});
