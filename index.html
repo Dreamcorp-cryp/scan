@@ -175,10 +175,11 @@ $('#pitems').addEventListener('click',function(e){var b=e.target.closest('[data-
 function closePick(){$('#pick').hidden=true;paused=false;pk=null;lastCode='';lastAt=Date.now()}
 $('#pok').addEventListener('click',function(){if(!pk)return;var idx=[];pk.sel.forEach(function(s,i){if(s)idx.push(i)});var o=pk.o,items=pk.items;closePick();cutPost(o,idx,items)});
 $('#pnone').addEventListener('click',function(){if(!pk)return;closePick();var fb=$('#fb');fb.className='';fb.textContent=t('skipped')});
+var DRW='<div style="margin-top:10px;padding:12px;background:#0b5cad;color:#fff;font-weight:800;font-size:22px;border-radius:6px;text-align:center">📐 도면 있음 · Check drawing</div>';
 function cutPost(o,idx,items){var fb=$('#fb');fb.className='';fb.textContent=t('proc')+o.inv;
  post({api:'cutreg',inv:o.inv,items:idx}).then(function(r){
-  if(r.status==='ok'){o.reg=r.date;fb.className='ok';fb.innerHTML='<b>'+t('cutok')+'</b> '+esc(o.recv)+' · '+esc(o.client)+'<br><span class="note">'+idx.map(function(i){return esc(lbl(items[i]||{fabric:'?',color:'',size:''}))}).join(' · ')+'</span>';log.unshift({mode:'cut',inv:o.inv,recv:o.recv,client:o.client,name:idx.map(function(i){return lbl(items[i]||{})}).join(' · '),time:new Date(Date.now()+9*3600e3).toISOString().replace('T',' ').slice(0,16)});n++;$('#n').textContent=n;drawLog();beep(true)}
-  else if(r.status==='dup'){o.reg=r.date;fb.className='bad';fb.innerHTML='<b>'+t('cutdup')+'</b> '+esc(r.recv)+' · '+esc(r.client)+' ('+t('cutdup2',esc(r.date))+')';beep(false)}
+  if(r.status==='ok'){o.reg=r.date;fb.className='ok';fb.innerHTML='<b>'+t('cutok')+'</b> '+esc(o.recv)+' · '+esc(o.client)+'<br><span class="note">'+idx.map(function(i){return esc(lbl(items[i]||{fabric:'?',color:'',size:''}))}).join(' · ')+'</span>'+(r.draw?DRW:'');log.unshift({mode:'cut',inv:o.inv,recv:o.recv,client:o.client,name:idx.map(function(i){return lbl(items[i]||{})}).join(' · '),time:new Date(Date.now()+9*3600e3).toISOString().replace('T',' ').slice(0,16)});n++;$('#n').textContent=n;drawLog();beep(true)}
+  else if(r.status==='dup'){o.reg=r.date;fb.className='bad';fb.innerHTML='<b>'+t('cutdup')+'</b> '+esc(r.recv)+' · '+esc(r.client)+' ('+t('cutdup2',esc(r.date))+')'+(r.draw?DRW:'');beep(false)}
   else if(r.status==='notfound')nf(o.inv);
   else{fb.className='bad';fb.innerHTML='<b>'+t('err')+'</b> '+esc(r.message||'');beep(false)}
  },function(){fb.className='bad';fb.innerHTML='<b>'+t('net')+'</b> '+t('net2',esc(o.inv));beep(false)})}
