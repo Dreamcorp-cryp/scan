@@ -162,7 +162,7 @@ let seq=0;
 // 거래처 발주서 원본을 원래 순서·칸 그대로 서버에 보관합니다 (거래처 조회 화면의 "송장 내역"에 쓰임)
 const RCPH=['수하인명','수하인','수취인','수취인명','받는분','받는사람','받는분성명','받는분이름','수령인','수령자','수령인명','고객명','성명','이름'];
 function poHash(s){let h1=0x811c9dc5,h2=0x01000193;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,16777619)>>>0;h2=Math.imul(h2^c,2246822507)>>>0}return h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0')}
-async function savePO(f){try{if(!K||/_변환|합본/.test(f.name))return;const C=f.cols,ref=C.ref;if(C.nc<0)return;
+async function savePO(f){try{if(/_변환|합본/.test(f.name))return;if(!K){f.poMsg='⚠ 발주서 원본이 저장되지 않았어요. 이 화면을 관리자 링크(주소 끝에 #k=…가 붙은 링크)로 다시 열고 파일을 올려야 정산서·송장 내역에 잡혀요.';render(f);return}const C=f.cols,ref=C.ref;if(C.nc<0){f.poMsg='⚠ 품명 칸을 찾지 못해 발주서 원본을 저장하지 못했어요.';render(f);return}
  const T=x=>x==null?'':String(x.w!=null?x.w:(x.v!=null?x.v:'')).trim();
  const header=[];for(let c=ref.s.c;c<=ref.e.c;c++)header.push(T(f.ws[XLSX.utils.encode_cell({r:C.hr,c})]));
  const H=header.map(h=>norm(h)),bad=h=>/송하인|보내는|주문자|발송인/.test(h);
